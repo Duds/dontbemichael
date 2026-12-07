@@ -4,8 +4,9 @@ The real office studio, on a fictional team (Harbor & Pine), with a button for
 every animation the app plays: messages, conversations, tool use, mail in and
 out, a WhatsApp chat, scheduled jobs, Michael pointing and asking you, your messages, a task
 reaching Done, idle chatter and banter (paper planes and mail between two
-quiet people), a new hire, the office opening and closing, and
-the time of day. Each button fires the same event the app listens to, so what
+quiet people), a new hire, the office opening and closing, a new office's
+first launch (the setup card checking off Michael, the team, schedules and
+first tasks, then All set), and the time of day. Each button fires the same event the app listens to, so what
 you see is what the app does (branding/DESIGN.md 8.12).
 
 Every pod shows only its chip, so the office reads clean on camera. A card

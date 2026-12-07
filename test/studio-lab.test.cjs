@@ -55,6 +55,16 @@ test('autoplay tells the day: closed from the first frame, the opening, then ran
   assert.match(lab, /if \(k === last\) k = \(k \+ 1\) % steps\.length;/, 'never the same event twice running');
 });
 
+test('the lab plays a new office first launch with the setup card the app draws', () => {
+  // Value: protects=the demo shows the first launch checklist as the app draws it; fails_when=the play is dropped or stops using setupView and OpeningCard rows; why_new=the setup card (first-launch-setup.md) came after the lab; seam=source pins; no_claim=the timing matches a real launch
+  const fs = require('node:fs');
+  const lab = fs.readFileSync(path.resolve(__dirname, '../tools/studio-lab/lab.tsx'), 'utf8');
+  assert.match(lab, /label: 'First launch: the setup card', run: \(\) => runSetup\(\)/);
+  assert.match(lab, /const view = setupView\(\{/, 'rows come from the app logic');
+  assert.match(lab, /<OpeningCard tone="indigo" title=\{t\('office\.firstDay\.title'\)\} rows=\{view\.rows\.map\(rowText\)\}/);
+  assert.match(lab, /t\('office\.firstDay\.allSet'\)/);
+});
+
 test('the reference screens do not shoot the Meet step setup no longer has', () => {
   // Value: protects=`npm run shoot` keeps working after the Meet step went; fails_when=tools/studio-lab/shoot.mjs or tools/studio-lab/reference.tsx still names it; why_new=owner 2026-10-30; seam=source pins; no_claim=the shots themselves
   const fs = require('node:fs');
