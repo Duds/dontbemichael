@@ -59,10 +59,26 @@ test('the lab plays a new office first launch with the setup card the app draws'
   // Value: protects=the demo shows the first launch checklist as the app draws it; fails_when=the play is dropped or stops using setupView and OpeningCard rows; why_new=the setup card (first-launch-setup.md) came after the lab; seam=source pins; no_claim=the timing matches a real launch
   const fs = require('node:fs');
   const lab = fs.readFileSync(path.resolve(__dirname, '../tools/studio-lab/lab.tsx'), 'utf8');
+  const card = fs.readFileSync(path.resolve(__dirname, '../tools/studio-lab/setupCard.tsx'), 'utf8');
   assert.match(lab, /label: 'First launch: the setup card', run: \(\) => runSetup\(\)/);
-  assert.match(lab, /const view = setupView\(\{/, 'rows come from the app logic');
-  assert.match(lab, /<OpeningCard tone="indigo" title=\{t\('office\.firstDay\.title'\)\} rows=\{view\.rows\.map\(rowText\)\}/);
-  assert.match(lab, /t\('office\.firstDay\.allSet'\)/);
+  assert.match(lab, /<SetupCard s=\{setup\}/);
+  assert.match(card, /const view = setupView\(\{/, 'rows come from the app logic');
+  assert.match(card, /<OpeningCard tone="indigo" title=\{t\('office\.firstDay\.title'\)\} rows=\{view\.rows\.map\(rowText\)\}/);
+  assert.match(card, /t\('office\.firstDay\.allSet'\)/);
+});
+
+test('the office demo builds into one self-contained HTML file, a fictional office only', { timeout: 120_000 }, async () => {
+  // Value: protects=the self playing demo (docs/demo/office-demo.html) keeps building from the app's real screens and loads nothing from the network; fails_when=a screen it drives stops bundling, or the page pulls an outside script or holds reference office data; why_new=the demo is a second entry beside the lab; seam=esbuild bundle; no_claim=that the scripted clicks still land (that needs a browser)
+  const fs = require('node:fs');
+  const { buildDemo } = await import(pathToFileURL(path.resolve(__dirname, '../tools/studio-lab/build.mjs')).href);
+  for (const html of [await buildDemo(null), fs.readFileSync(path.resolve(__dirname, '../docs/demo/office-demo.html'), 'utf8')]) {
+    assert.match(html, /<title>Don't Be Michael · Office demo<\/title>/);
+    assert.match(html, /Juniper & Vale Financial Planning/);
+    assert.doesNotMatch(html, /<script[^>]+src=/i);
+    assert.doesNotMatch(html, /<link[^>]+href=["']?https?:/i);
+    assert.doesNotMatch(html, /url\(["']?https?:/i);
+    assert.doesNotMatch(html, /moblize/i);
+  }
 });
 
 test('the reference screens do not shoot the Meet step setup no longer has', () => {

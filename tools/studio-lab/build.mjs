@@ -5,6 +5,7 @@
  * double-click, can be shared as a file, and records cleanly for demo videos.
  *
  *   npm run lab              writes docs/demo/studio-lab.html
+ *   npm run demo             writes docs/demo/office-demo.html (demo.tsx)
  *   node tools/studio-lab/build.mjs <out.html>
  *
  * It is built from the app's real studio components, so rebuilding after a
@@ -84,9 +85,15 @@ export async function buildLab(out = DEFAULT_OUT, { entry = 'lab.tsx', title = '
   return html;
 }
 
+/** The office demo (tools/studio-lab/demo.tsx, docs/demo/office-demo-script.md). */
+export const DEMO_OUT = path.join(root, 'docs/demo/office-demo.html');
+export const buildDemo = (out = DEMO_OUT) => buildLab(out, { entry: 'demo.tsx', title: 'Office demo' });
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const out = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_OUT;
-  buildLab(out).then((html) => {
-    console.log(`studio lab: ${path.relative(process.cwd(), out)} (${(html.length / 1024 / 1024).toFixed(1)} MB)`);
+  const demo = process.argv.includes('--demo');
+  const arg = process.argv.slice(2).find((a) => !a.startsWith('--'));
+  const out = arg ? path.resolve(arg) : demo ? DEMO_OUT : DEFAULT_OUT;
+  (demo ? buildDemo(out) : buildLab(out)).then((html) => {
+    console.log(`${demo ? 'office demo' : 'studio lab'}: ${path.relative(process.cwd(), out)} (${(html.length / 1024 / 1024).toFixed(1)} MB)`);
   }).catch((e) => { console.error(e); process.exit(1); });
 }

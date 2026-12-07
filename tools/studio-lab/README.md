@@ -26,6 +26,19 @@ fonts and images inlined). Open it in any browser, offline, by double-click.
 It is built from the app's own studio components, so rebuild it after a
 design change to show the office as the app now draws it.
 
+## Office demo
+
+```
+npm run demo
+```
+
+writes `docs/demo/office-demo.html`: a self playing, two minute demo for a
+fictional financial planning firm, from setup to three weeks in (setup, the
+office opening, Needs you questions and one answered, the work going out,
+Tasks, Pulse). No controls; Space pauses, R starts over, C hides the captions,
+`?once` stops on the end card. The scene by scene script is
+`docs/demo/office-demo-script.md`; the page is `demo.tsx` on `demoData.ts`.
+
 ## Recording
 
 - Press **H** to hide the controls.

@@ -21,14 +21,12 @@ import '@/design/global.css';
 import '@/i18n';
 import { Component, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useStore, ACTION_CLOCKING_IN } from '@/store/store';
+import { useStore } from '@/store/store';
 import { StudioStage } from '@/scene/studio/StudioStage';
 import { NeedsYouButton } from '@/shell/TopBar';
 import { ClosingTimeBar, type ClosingTimeState } from '@/components/ClosingTimeBar';
-import { OpeningCard, type OpeningRow } from '@/components/OpeningCard';
-import { useTranslation } from 'react-i18next';
-import { ALL_SET_MS, setupView, type SetupRow } from '@/shell/firstDay';
-import { namesShown } from '@/shell/clockingIn';
+import { ALL_SET_MS } from '@/shell/firstDay';
+import { SetupCard, setupStart, type SetupScript } from './setupCard';
 
 const params = new URLSearchParams(location.search);
 if (location.hash.includes('dark')) document.documentElement.dataset.cthTheme = 'dark';
@@ -93,14 +91,13 @@ function openOffice(hold: number, timers?: number[]): number {
 
 /** Who gets a first task on the lab's first day, in hand out order. */
 const FIRST_TASKS = ['pam', 'kelly', 'dwight', 'oscar'];
-interface SetupScript { over: boolean; scheduled: boolean; handed: number; teamInAt: number | null; allSetAt: number | null }
 let setupTimers: number[] = [];
 const setSetup = (s: SetupScript | null) => window.dispatchEvent(new CustomEvent('lab:setup', { detail: s }));
 
 function runSetup() {
   setupTimers.forEach((t) => window.clearTimeout(t));
   setupTimers = [];
-  const s: SetupScript = { over: false, scheduled: false, handed: 0, teamInAt: null, allSetAt: null };
+  const s: SetupScript = setupStart();
   const push = (ms: number, fn: () => void) => setupTimers.push(at(ms, () => { fn(); setSetup({ ...s }); }));
   setSetup({ ...s });
   const allIn = openOffice(900, setupTimers);
@@ -115,61 +112,6 @@ function runSetup() {
   }));
   const end = allIn + 2600 + (FIRST_TASKS.length - 1) * 1100;
   setupTimers.push(at(end + ALL_SET_MS, () => setSetup(null)));
-}
-
-/** The setup card as FirstDayCard draws it, from the scripted first day. */
-function LabSetupCard({ s }: { s: SetupScript }) {
-  const { t } = useTranslation();
-  const agents = useStore((x) => x.agents);
-  const godReady = useStore((x) => x.godStatus === 'ready');
-  const [, tick] = useState(0);
-  useEffect(() => { const id = window.setInterval(() => tick((k) => k + 1), 250); return () => window.clearInterval(id); }, []);
-  const godName = agents.find((a) => a.isGod)?.name ?? 'Michael';
-  const nameOf = (id: string) => agents.find((a) => a.id === id)?.name ?? id;
-  if (s.allSetAt !== null) {
-    const title = t('office.firstDay.allSet');
-    return <OpeningCard tone="green" check title={title} line={t('office.firstDay.open')} say={title} fadeAfterMs={ALL_SET_MS - 300} />;
-  }
-  const now = Date.now();
-  const view = setupView({
-    godReady,
-    expected: team(),
-    floor: agents.filter((a) => !a.isGod).map((a) => ({ id: a.id, name: a.name, clockingIn: a.action === ACTION_CLOCKING_IN })),
-    openingOver: s.over,
-    starting: !s.over,
-    failed: [],
-    retrying: false,
-    schedules: s.scheduled ? 1 : null,
-    schedulesFailed: false,
-    firstTasks: FIRST_TASKS.map((id, i) => ({ id, name: nameOf(id), assignee: i < s.handed ? id : 'god' })),
-    notMade: 0,
-    teamInAt: s.teamInAt,
-    now,
-    shownFor: 0
-  });
-  const joined = (names: string[]) => names.join(t('office.opening.nameSep'));
-  const rowText = (r: SetupRow): OpeningRow => {
-    const count = r.count ? t('office.firstDay.count', { n: r.count.n, total: r.count.total }) : undefined;
-    switch (r.key) {
-      case 'michael':
-        return { key: r.key, state: r.state, text: t(r.state === 'done' ? 'office.firstDay.michaelDone' : 'office.firstDay.michaelNow', { name: godName }) };
-      case 'team': {
-        const shown = namesShown(r.coming ?? []);
-        const sub = shown.names.length
-          ? (shown.more ? t('office.opening.stillComingMore', { names: joined(shown.names), count: shown.more }) : t('office.opening.stillComing', { names: joined(shown.names) }))
-          : undefined;
-        return { key: r.key, state: r.state, text: t(r.state === 'done' ? 'office.firstDay.teamDone' : 'office.firstDay.teamNow'), count, sub };
-      }
-      case 'schedules':
-        return r.schedules !== undefined
-          ? { key: r.key, state: r.state, text: t('office.firstDay.schedulesDone', { count: r.schedules }) }
-          : { key: r.key, state: r.state, text: t('office.firstDay.schedulesNow') };
-      case 'tasks':
-        if (r.state === 'done') return { key: r.key, state: r.state, text: t('office.firstDay.tasksDone') };
-        return { key: r.key, state: r.state, text: t('office.firstDay.tasksNow'), count, sub: r.handedLast && r.next ? t('office.firstDay.tasksNext', { name: r.handedLast, next: r.next }) : undefined };
-    }
-  };
-  return <OpeningCard tone="indigo" title={t('office.firstDay.title')} rows={view.rows.map(rowText)} say={t('office.firstDay.title')} />;
 }
 
 interface Play { group: string; label: string; run: () => void; loop?: boolean }
@@ -312,7 +254,7 @@ function Lab() {
       <div style={{ flex: 1, position: 'relative', minWidth: 0 }}>
         <div style={{ position: 'absolute', top: 14, right: 18, zIndex: 5 }}><NeedsYouButton /></div>
         <StudioStage config={config} quietCards />
-        {setup && <LabSetupCard s={setup} />}
+        {setup && <SetupCard s={setup} team={team()} firstTasks={FIRST_TASKS} schedules={1} />}
         {closing && <ClosingTimeBar closing={closing} onCancel={() => fire('onClosingTime', { phase: 'cancelled' })} onForceQuit={() => {}} onRetry={() => {}} />}
       </div>
     </div>
