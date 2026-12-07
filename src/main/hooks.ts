@@ -858,14 +858,13 @@ export class HookServer {
         }
       };
     }
-    // Michael moves each inbox message by name, never with a wildcard: one
-    // filed messages that had arrived meanwhile unread, and held closing time
-    // twice (owner, 2026-11-20; shared/inboxSweep.ts).
+    // Every agent moves each inbox message by name, never with a wildcard: one
+    // filed messages that had arrived meanwhile unread. Michael's held closing
+    // time twice (owner, 2026-11-20); a member's filed six owner approvals
+    // unread, so approved emails never went (2026-12-07; shared/inboxSweep.ts).
     if (event === 'PreToolUse' && agentId && p.tool_name === 'Bash') {
       const cmd = (p.tool_input as { command?: unknown } | undefined)?.command;
-      let isGod = false;
-      try { const reg = this.hive.registry(); isGod = agentId === (reg.godId ?? 'god') || !!reg.agents[agentId]?.isGod; } catch { /* not Michael */ }
-      if (isGod && typeof cmd === 'string' && sweepsInbox(cmd)) {
+      if (typeof cmd === 'string' && sweepsInbox(cmd)) {
         return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: INBOX_SWEEP_REASON } };
       }
     }

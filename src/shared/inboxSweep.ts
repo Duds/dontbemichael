@@ -4,8 +4,11 @@
  * messages that had arrived meanwhile went with them unread; twice that held
  * closing time, as confirmations and the app's own note were filed unseen. His
  * instructions say to move each message by name, and he kept the old habit,
- * so the app refuses the command itself. Reading with a wildcard is fine;
- * moving with one is not. Pure, so it tests as a module.
+ * so the app refuses the command itself. On 2026-12-07 a team member did the
+ * same: six "Email approved" notes arrived while she sent the first three,
+ * went to .done unread, and the owner's approved emails never left; so the
+ * refusal covers every agent. Reading with a wildcard is fine; moving with one
+ * is not. Pure, so it tests as a module.
  */
 
 /** An inbox path with a wildcard in it: agents/god/inbox/*.json, inbox/2026*. */

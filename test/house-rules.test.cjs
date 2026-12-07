@@ -18,7 +18,7 @@ require.cache[electron] = {
   exports: { Notification: class { show() {} static isSupported() { return false; } } }
 };
 
-const { HiveManager, HOUSE_RULES, CHANGES_COME_BACK_HOUSE_RULE, michaelInstructions } = loadTs('src/main/hive.ts');
+const { HiveManager, HOUSE_RULES, CHANGES_COME_BACK_HOUSE_RULE, michaelInstructions, teamMemberInstructions } = loadTs('src/main/hive.ts');
 
 const promptOf = (inj) => inj.args[inj.args.indexOf('--append-system-prompt') + 1];
 
@@ -207,6 +207,15 @@ test('Michael files only the messages he read, by name, never the whole inbox', 
   assert.match(text, /Never move the inbox with a wildcard or all at once/);
   assert.match(text, /Before you end your turn, look at the inbox once more\./);
   assert.doesNotMatch(text, /[–—]/);
+});
+
+// Value: protects=a member files only what it read, so an owner approval that lands mid turn is still acted on; fails_when=the member text goes back to "move it" with no word on wildcards; why_new=2026-12-07, a member's wildcard move filed six "Email approved" notes unread and the approved emails never went; seam=none
+test('team members file only the messages they read, by name, never the whole inbox', () => {
+  const text = teamMemberInstructions('Sam', 'Marketing Lead', 'Michael', { name: 'Northwind Cafe', city: 'Austin' }, { inbox: 'IN', inboxDone: 'DONE', outbox: 'OUT', protocol: 'p', hiveRoot: 'h' });
+  assert.match(text, /Act on each message in your inbox \(IN\), then move that message to DONE by its own file name\./);
+  assert.match(text, /Never move the inbox with a wildcard or all at once/);
+  assert.match(text, /Before you end your turn, look at the inbox once more\./);
+  assert.doesNotMatch(text, /[\u2013\u2014]/);
 });
 
 test('what agents are told names the owner\'s panel Needs you, as the app labels it', () => {

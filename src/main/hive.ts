@@ -514,7 +514,7 @@ export function teamMemberInstructions(name: string, role: string, michael: stri
     // below the last, so the Ask me card's Open showed the oldest drafts first.
     `When the owner asks for changes to a file you made for them to look at (drafts, a plan, a list you drafted, but not a record you keep, which has its own history file), change that file in place, so it opens on the version to look at: put the new wording where the old was, and move the old wording to a section at the end headed "Earlier versions, do not send", newest first. Never add the new version below the old one. When you file it for the owner again, say what changed, not where to scroll.`,
     '',
-    `Act on each message in your inbox (${p.inbox}), then move it to ${p.inboxDone}. To message ${michael}, write a JSON file to your outbox (${p.outbox}) with "to": "michael", "act" (done, inform or query), "subject" and "body". A message sent by the scheduler names a job from your Work style: do it, and if there is nothing to do, stop without messaging anyone. Its replies about your schedule requests (subject "Schedule request", "Schedule change approved" or "Schedule change declined") are notices, not jobs: read them and do nothing else. Never ask the owner in your terminal (nobody answers it): file the question in the triage folder.${p.docText ? ` To read a Word, Excel or PowerPoint file, run ${p.docText} "<file>".` : ''} ${p.protocol} has the full message format.`
+    `Act on each message in your inbox (${p.inbox}), then move that message to ${p.inboxDone} by its own file name. Never move the inbox with a wildcard or all at once: a message that arrived while you worked would be filed unread, and you are not told of it again. Before you end your turn, look at the inbox once more. To message ${michael}, write a JSON file to your outbox (${p.outbox}) with "to": "michael", "act" (done, inform or query), "subject" and "body". A message sent by the scheduler names a job from your Work style: do it, and if there is nothing to do, stop without messaging anyone. Its replies about your schedule requests (subject "Schedule request", "Schedule change approved" or "Schedule change declined") are notices, not jobs: read them and do nothing else. Never ask the owner in your terminal (nobody answers it): file the question in the triage folder.${p.docText ? ` To read a Word, Excel or PowerPoint file, run ${p.docText} "<file>".` : ''} ${p.protocol} has the full message format.`
   ].join('\n');
 }
 
@@ -2201,7 +2201,7 @@ export class HiveManager {
       lines,
       // Native separators (join, not string-concatenated `/`) so a Windows agent is
       // handed a path its own shell/tools accept, not `C:\…\agents\god/inbox/`.
-      `Open the files in ${join(dir, 'inbox')} for full detail, act on each, then move handled ones to ${join(dir, 'inbox', '.done')}. Reply via your outbox if a message requires it.`
+      `Open the files in ${join(dir, 'inbox')} for full detail, act on each, then move each handled one by its own file name to ${join(dir, 'inbox', '.done')}. Reply via your outbox if a message requires it.`
     ].join('\n');
     return { block: true, reason };
   }
@@ -2358,7 +2358,7 @@ export class HiveManager {
       this.houseRules(),
       '',
       'HIVE PROTOCOL — follow it every task:',
-      `1. At the START of a task, read EVERY file in ${inDir('inbox')} (messages other agents sent you). After handling an inbox message, move its file into ${inDir('inbox', '.done')}.`,
+      `1. At the START of a task, read EVERY file in ${inDir('inbox')} (messages other agents sent you). After handling an inbox message, move that file by its own name into ${inDir('inbox', '.done')}, never the inbox with a wildcard.`,
       `2. ${memoryRule(inDir('memory', 'inbox.md'), inDir('memory'))}`,
       `3. To ask another agent for something or share information, write ONE message JSON into ${inDir('outbox')} (schema in PROTOCOL.md). NEVER write into another agent's folder — the orchestrator delivers your outbox.`,
       `4. ${memoryEndOfTask(inDir('memory', 'inbox.md'))}`,
