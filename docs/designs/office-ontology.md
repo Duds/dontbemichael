@@ -32,12 +32,12 @@ As built, where it differs from the plan above:
   checks the answer against those rules.
 - **F2, superseded 2026-12-06 (section 13).** The app no longer asks for the word behind each
   answered foundation question. A term still links to its foundation question when it passes the
-  four checks.
+  checks (section 13).
 - **Card volume.** Michael is told about candidates one at a time, three per local day. Further
   ones wait, and on the next day's first fleet beat Michael gets them as one list card
   (`"ontology": [ids]`).
 - **First fill.** Once the hive runs, Michael is asked a single time to ask each member for what it
-  already knows, and to tell them where the four checks are: the paragraph of their instructions
+  already knows, and to tell them where the checks are: the paragraph of their instructions
   that starts "Business dictionary:", and "Messages the app answers" in PROTOCOL.md. On
   2026-12-06 the first ask named neither; the members searched PROTOCOL.md, found no format, and
   Michael told them to hold and told the owner the instructions were missing. Owner 2026-12-07:
@@ -451,7 +451,7 @@ owner set them on 2026-10-19: live at once, with who, when and where it came fro
   its own, and the links are new fields on both.
 - **Cost.** Members' context grows by one prompt line, not by the ontology.
 
-## 13. What qualifies: four checks before anything is proposed
+## 13. What qualifies: five checks before anything is proposed
 
 On 2026-12-06 the first live card proposed "Opening hours: the days and times the business is open
 for customers". The owner asked why that counts as ontology at all, and asked for agents to decide
@@ -475,20 +475,24 @@ The research was a deep research run: 105 agents, each claim checked by three re
 Gaps:
 - Nothing verified survived from data governance practice or from SBVR.
 - No source shows that filtering improves how well agents work.
-- The four checks below are a synthesis of the findings; no source tested them.
+- The checks below are a synthesis of the findings; no source tested them.
 
 ### 13.1 The checks, in order (members and Michael, in their instructions)
 
 1. **Value or meaning.** A specific time, number, date, amount, name or setting is a value, and it
    goes to Company foundations.
-2. **Need.** Name the recurring task, decision, rule or question that someone would get wrong, or
+2. **A kind of thing, not one particular thing.** One particular email, message, template, file,
+   form, report or system step describes how a piece of work gets done, not what a word means. It
+   stays in the member's notes or company knowledge. A kind the business tells apart, such as a
+   deposit invoice, can still pass. Added 2026-12-07 (section 13.3).
+3. **Need.** Name the recurring task, decision, rule or question that someone would get wrong, or
    could not do, without it. With no need, there is no proposal.
-3. **Ours.** If the meaning would read the same in any business, drop it, unless this business uses
+4. **Ours.** If the meaning would read the same in any business, drop it, unless this business uses
    the word differently or more narrowly.
-4. **Seen in the work.** It came up in the office's own work, and the proposal cites where.
+5. **Seen in the work.** It came up in the office's own work, and the proposal cites where.
 
 Worked examples, in the instructions:
-- **Out:** Opening hours and Email.
+- **Out:** Opening hours, Email, and the sign up email the website sends for each new sign up.
 - **Invoice:** in only when kinds are told apart, such as a deposit invoice and a final invoice.
 - **In, when defined our own way and decisions turn on it:** Qualified lead and Retainer client.
 - **Project vs Job:** in when the team uses the two differently.
@@ -506,6 +510,18 @@ Worked examples, in the instructions:
 - **Reject takes an optional reason.** The last 10 items the owner turned down, with their reasons,
   ride in every agent's dictionary context as examples of what does not belong.
 - **The F2 ask is gone** (see 11.4).
+
+
+### 13.3 One particular message or step is not a term (2026-12-07)
+
+A live card proposed "New Lead email: the email hello@ receives for each website sign up, carrying
+the person's details and their own unsubscribe link". It passed all four checks: not a value, a named
+need (how the email list learns of each subscriber), this business's own, and seen in two members'
+work. The owner asked why an email belongs in the dictionary at all. It does not: it is one
+particular message, and what it carries is a step in a job. The four checks asked whether an item
+was a value, but never whether it was a meaning at all, so any specific email, template, file, form
+or system step passed. The new second check keeps those out; they stay in the member's notes or
+company knowledge. Michael applies the same check.
 
 ## 12. Not in scope
 

@@ -295,7 +295,7 @@ test('the owner adds, edits and merges in Settings at once; the copy is publishe
   assert.equal(F.knowledgeNoticeDue(false, false, [{ tags: ['ontology'] }, { tags: ['foundations'] }]), false);
 });
 
-test('the first fill asks Michael once, with the four checks; nothing asks to define a foundation question\'s word (section 13)', (t) => {
+test('the first fill asks Michael once, with the five checks; nothing asks to define a foundation question\'s word (section 13)', (t) => {
   // Value: protects=open question 3 and the F2 removal; fails_when=Michael is asked every launch, or the app asks for generic words such as Opening hours; why_new=owner, 2026-12-06; seam=members stubbed
   const { w, told } = writer(t, { members: () => ['ryan', 'oscar'] });
   w.seed();
@@ -303,7 +303,8 @@ test('the first fill asks Michael once, with the four checks; nothing asks to de
   const fill = told.filter((m) => m.subject === 'Business dictionary: first fill');
   assert.equal(fill.length, 1);
   assert.match(fill[0].body, /Ryan, Oscar/);
-  assert.match(fill[0].body, /four checks/);
+  assert.match(fill[0].body, /five checks/);
+  assert.match(fill[0].body, /a kind of thing, not one particular message or step/);
   assert.match(fill[0].body, /starts "Business dictionary:"/, 'tells members where the checks are');
   assert.match(fill[0].body, /PROTOCOL\.md/);
   assert.equal(w.read().firstFillRound, 2, 'a fresh office is never asked again');
@@ -352,7 +353,7 @@ test('members are pointed to the dictionary format: PROTOCOL.md shows it, and Mi
   assert.match(proto, /## Messages the app answers/);
   assert.match(proto, /"to": "ontology"[^`]*"need"[^`]*"quote"[^`]*"ref"/);
   assert.match(proto, /"to": "foundations"/);
-  assert.match(proto, /four checks/);
+  assert.match(proto, /five checks/);
   const michael = hive.slice(hive.indexOf('export function michaelInstructions'), hive.indexOf('export function researchInstructions'));
   assert.match(michael, /Never put the app\\'s own workings on Needs you/);
   assert.match(michael, /starts "Business dictionary:", and PROTOCOL\.md shows the format: when a member says it cannot find them, point it there and have it send; never tell it to hold, and never tell the owner they are missing/);
@@ -531,9 +532,12 @@ test('instructions: members propose with a quote and ref and follow the approved
   const src = read('src/main/hive.ts');
   assert.match(src, /Business dictionary: the app gives you the owner's approved business dictionary/);
   assert.match(src, /Every message needs "quote", "ref" and "need"/);
-  assert.match(src, /check four things in order and propose only when all pass/);
+  assert.match(src, /check five things in order and propose only when all pass/);
+  assert.match(src, /2\. A kind of thing, not one particular thing: one particular email, message, template, file, form, report or system step/, 'a particular message or step is how work gets done, not a term (owner 2026-12-07)');
+  assert.match(src, /"Sign up email", the one the website sends for each new sign up, does not/);
+  assert.match(src, /5\. Seen in the work:/);
   assert.match(src, /"Opening hours" does not belong \(its content is a value, and its meaning is the same everywhere\)/);
-  assert.match(src, /apply the same four checks team members do/);
+  assert.match(src, /apply the same five checks team members do \(value or meaning, a kind of thing and not one particular message or step,/);
   assert.match(src, /is a value and goes to "foundations", never here/);
   assert.match(src, /'## Business dictionary'/);
   assert.match(src, /never replace it: the app makes a change card/);

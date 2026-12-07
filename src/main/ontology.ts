@@ -439,7 +439,7 @@ export class Ontology {
 
   /** Once, after the dictionary ships: Michael asks each member for what it
    *  already knows (open question 3). Offices asked before the members were
-   *  pointed to the four checks got nothing back (the members looked in
+   *  pointed to the checks got nothing back (the members looked in
    *  PROTOCOL.md, found no format and were told to hold): when that ask left
    *  the dictionary empty, it goes out once more (round 2, owner 2026-12-07). */
   private firstFill(): void {
@@ -452,12 +452,12 @@ export class Ontology {
     if (!members.length) return;
     this.save({ ...rec, firstFillAt: again ? rec.firstFillAt : this.iso(), firstFillRound: FIRST_FILL_ROUND });
     const names = members.map((m) => this.nameOf(m)).join(', ');
-    const where = 'the four checks (a value goes to the foundations; a named need; ours, not generic; seen in the work) and the message format are in the paragraph of their instructions that starts "Business dictionary:", and PROTOCOL.md shows the format under "Messages the app answers"';
+    const where = 'the five checks (a value goes to the foundations; a kind of thing, not one particular message or step; a named need; ours, not generic; seen in the work) and the message format are in the paragraph of their instructions that starts "Business dictionary:", and PROTOCOL.md shows the format under "Messages the app answers"';
     if (!again) {
-      this.toMichael('Business dictionary: first fill', `The office now keeps a business dictionary: what words mean in this business, how they relate, and the rules that hold, each approved by the owner. Ask each team member once (${names}) to send "ontology" the terms and rules their work already relies on, from their own memory and files, and only those that pass the four checks, each with its need, quote and source. Tell them where: ${where}. One message to each; no reply is needed. The app sends the candidates to you as they come.`);
+      this.toMichael('Business dictionary: first fill', `The office now keeps a business dictionary: what words mean in this business, how they relate, and the rules that hold, each approved by the owner. Ask each team member once (${names}) to send "ontology" the terms and rules their work already relies on, from their own memory and files, and only those that pass the five checks, each with its need, quote and source. Tell them where: ${where}. One message to each; no reply is needed. The app sends the candidates to you as they come.`);
       return;
     }
-    this.toMichael('Business dictionary: ask the team again', `When the team was asked for its business dictionary terms, nothing came back: the members could not find the four checks or the message format, and were told to hold. Both were there all along: ${where}. Ask each team member once more (${names}) to send "ontology" the terms and rules their work already relies on that pass the four checks, each with its need, quote and source, and to drop any note that says to wait for the app. One message to each; no reply is needed. If you raised a card telling the owner the instructions were missing, withdraw it with "dismissedAt" and "dismissedReason": nothing was missing.`);
+    this.toMichael('Business dictionary: ask the team again', `When the team was asked for its business dictionary terms, nothing came back: the members could not find the checks or the message format, and were told to hold. Both were there all along: ${where}. Ask each team member once more (${names}) to send "ontology" the terms and rules their work already relies on that pass the five checks, each with its need, quote and source, and to drop any note that says to wait for the app. One message to each; no reply is needed. If you raised a card telling the owner the instructions were missing, withdraw it with "dismissedAt" and "dismissedReason": nothing was missing.`);
   }
 
   // ─── The owner ───────────────────────────────────────────────────────────
