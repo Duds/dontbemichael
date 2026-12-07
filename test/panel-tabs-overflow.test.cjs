@@ -30,3 +30,10 @@ test('an edge of the tab row fades while tabs are hidden past it, and the rule u
   assert.match(src, /for \(const tab of el\.children\) ro\.observe\(tab\);/);
   assert.match(src, /<div style=\{\{ flexShrink: 0, boxShadow: 'inset 0 -1px 0 var\(--cth-line\)' \}\}>\s*<div ref=\{stripRef\} role="tablist"/);
 });
+
+test('a narrow panel header keeps the name whole: the status pill drops under it (owner 2026-12-07)', () => {
+  // Value: protects=the person's name reads in full beside the header's four buttons; fails_when=the name row stops wrapping or the name loses its line cap, so Working squeezes "Kelly" to "K.."; why_new=the minimize and wide buttons left the name about 30 px; seam=source pins; no_claim=the pixel layout
+  const src = read('src/renderer/src/shell/PanelChrome.tsx');
+  assert.match(src, /<div data-panel-name-row="" style=\{\{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 3, minWidth: 0 \}\}>/);
+  assert.match(src, /<span title=\{agent\.name\} style=\{\{ maxWidth: '100%', fontSize: 15, fontWeight: 600,[^}]*textOverflow: 'ellipsis'[^}]*\}\}>\{agent\.name\}<\/span>/);
+});

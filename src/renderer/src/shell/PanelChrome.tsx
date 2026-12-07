@@ -31,8 +31,11 @@ export function PanelHeader({ agent, role, onEdit, extra, withNote = true }: {
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
         <PersonAvatar who={agent} size={44} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-            <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--cth-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.name}</span>
+          {/* The status pill drops under the name when the two don't fit beside
+              the header's buttons, so the name is cut only when it alone is
+              wider than the line (owner 2026-12-07: "K.." beside Working). */}
+          <div data-panel-name-row="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 3, minWidth: 0 }}>
+            <span title={agent.name} style={{ maxWidth: '100%', fontSize: 15, fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--cth-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.name}</span>
             {silent ? <NotReportingTag style={{ fontSize: 10.5, lineHeight: '14px', padding: '1px 8px' }} /> : <PixelBadge status={agent.status as StatusKind} style={{ fontSize: 10.5, lineHeight: '14px', padding: '1px 8px' }} />}
           </div>
           <div style={{ fontSize: 12, color: 'var(--cth-ink-3)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{role}</div>

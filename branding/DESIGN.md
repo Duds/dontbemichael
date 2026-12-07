@@ -901,7 +901,9 @@ Decline.
 ### 7.10 Person panel header
 
 - 44 px avatar (their prop, §3.4), name `t-panel`, role `t-meta`
-  `ink-3`, status pill (§7.13), caption with a dot (`t-meta`, `ink-2`).
+  `ink-3`, status pill (§7.13), caption with a dot (`t-meta`, `ink-2`). When the name
+  and the pill don't fit beside the buttons, the pill drops under the name; the name is
+  cut only when it alone is wider than the line (owner, 2026-12-07).
 - Right: "Edit" secondary button with a pencil (opens EditAgentModal), close `x` (secondary,
   32 × 32).
 - Private note row: `amber` soft fill, `r-md`, note icon, "Note:" 600 plus the first line,
