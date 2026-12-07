@@ -60,6 +60,8 @@ w.cth = new Proxy({
   onConfigChanged: noop,
   packsList: async () => ({ packs: [], core: null }),
   quickbooksRoleDefaults: async () => ['oscar'],
+  // Custom integrations (the Access tab): none in this office, a list as the bridge returns.
+  integrationsList: async () => [],
   // Needs you's suggestion cards: none, until a play or a shot sets some.
   listMailProposals: async () => w.__proposals ?? [],
   // Claude set up, unless a shot says otherwise (get-michael-ready.md).

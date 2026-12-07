@@ -111,7 +111,7 @@ test('the /whatsapp social card comes from the real whatsapp reference screen, 1
   assert.match(read('tools/studio-lab/shoot.mjs'), /\['whatsapp', '\?shot=whatsapp'\]/);
   const ref = read('tools/studio-lab/reference.tsx');
   assert.match(ref, /if \(shot === 'whatsapp'\) .*w\.__proposals = \[WA_PROPOSAL\];/);
-  assert.match(ref, /whatsapp: \{ launchLock: false, opening: \{ kind: 'over' \} \}/, 'the office is open in the shot');
+  assert.match(ref, /launchLock: false,\n  opening: \{ kind: 'over' \},\n  \.\.\.SHOTS\[shot\]/, 'the office is open in every shot, this one included');
   const build = read('branding/source/build.py');
   assert.match(build, /"social-whatsapp": build_social_whatsapp/);
   assert.match(build, /social_card\("og-card-whatsapp\.png", "whatsapp\.png"/);
