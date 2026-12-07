@@ -9,9 +9,20 @@ signed in or sent. Built into one file, `docs/demo/office-demo.html`, by
 - **Length:** about 2 minutes (the end card shows at 1:50 and holds 7 seconds),
   then it starts again.
 - **Screen:** made for a 1440 x 900 window; open it full screen to record.
-- **Keys:** Space pauses and resumes, R starts over, C hides the captions.
-- **URL options:** `?once` plays once and stays on the end card; `?nocaptions`
-  starts without captions; `#dark` plays in the dark theme.
+- **Pausing to talk:** click anywhere or press Space to pause; do it again to
+  go on. While paused a Paused badge shows bottom right, the office keeps its
+  small animations, and the mouse wheel still scrolls (Pulse, for one). A click
+  never reaches the app, so a stray one can't throw the demo off.
+- **Stop after each scene:** press S, or open the demo with `?step`, and it
+  holds at the end of every scene until you go on. Good for a live talk.
+- **Controls:** moving the mouse shows Pause, Stop after each scene and Start
+  over at the bottom right; they hide when the mouse rests, so a recording
+  stays clean.
+- **Keys:** Space pause and go on, S stop after each scene, R start over, C
+  captions on and off.
+- **URL options:** `?step` stops after each scene; `?once` plays once and stays
+  on the end card; `?nocaptions` starts without captions; `#dark` plays in the
+  dark theme.
 
 ## The firm
 

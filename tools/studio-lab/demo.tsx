@@ -7,7 +7,11 @@
  * (window.cth), so answering a question sends nothing. Built into one
  * self-contained file by `npm run demo`.
  *
- *   Space  pause and resume       R  start over       C  captions on and off
+ *   Space or a click  pause and resume    S  stop after each scene
+ *   R  start over                         C  captions on and off
+ *   Moving the mouse shows the controls (bottom right); they hide again when
+ *   it rests, so a recording stays clean.
+ *   ?step        stop after each scene (Space or a click goes on)
  *   ?once        play once and stay on the end card
  *   ?nocaptions  start with the captions off
  *   #dark        the dark theme
@@ -17,7 +21,7 @@ import './clock';
 import './mock';
 import '@/design/global.css';
 import '@/i18n';
-import { Component, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Component, useEffect, useState, type CSSProperties, type ReactNode, type WheelEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useStore } from '@/store/store';
 import { StudioStage } from '@/scene/studio/StudioStage';
@@ -99,7 +103,17 @@ Object.assign(w.cth, {
 /* ── Time that pauses ─────────────────────────────────────────────────────── */
 
 let paused = false;
-/** Waits `ms` of playing time: Space holds the clock. */
+/** Stop after each scene, for a presenter who talks over it. */
+let stepping = params.has('step');
+const setPaused = (on: boolean) => { paused = on; setOverlay({ paused: on }); };
+const setStepping = (on: boolean) => { stepping = on; setOverlay({ stepping: on }); };
+/** The end of a scene: with stepping on, the demo holds here until resumed. */
+async function sceneEnd() {
+  if (!stepping) return;
+  setPaused(true);
+  await wait(1);
+}
+/** Waits `ms` of playing time: a pause holds the clock. */
 const wait = (ms: number) => new Promise<void>((resolve) => {
   let left = ms;
   let last = performance.now();
@@ -118,8 +132,8 @@ const wait = (ms: number) => new Promise<void>((resolve) => {
  *  card moves between steps (centered, full width, on the left), and on the
  *  office floor the caption centers on the floor, clear of Needs you. */
 type Place = 'left' | 'center' | 'right' | 'floor' | 'view';
-type Overlay = { cursor: { x: number; y: number; press: number; shown: boolean }; caption: { n: number; text: string; place: Place } | null; curtain: number; end: boolean };
-let overlay: Overlay = { cursor: { x: 720, y: 520, press: 0, shown: false }, caption: null, curtain: 0, end: false };
+type Overlay = { cursor: { x: number; y: number; press: number; shown: boolean }; caption: { n: number; text: string; place: Place } | null; curtain: number; end: boolean; paused: boolean; stepping: boolean };
+let overlay: Overlay = { cursor: { x: 720, y: 520, press: 0, shown: false }, caption: null, curtain: 0, end: false, paused: false, stepping: params.has('step') };
 const listeners = new Set<() => void>();
 const setOverlay = (patch: Partial<Overlay>) => { overlay = { ...overlay, ...patch }; listeners.forEach((l) => l()); };
 const useOverlay = () => { const [, bump] = useState(0); useEffect(() => { const l = () => bump((n) => n + 1); listeners.add(l); return () => { listeners.delete(l); }; }, []); return overlay; };
@@ -260,6 +274,7 @@ async function play() {
   await typeInto(await field('Business name'), BUSINESS, 40);
   await click(await find(() => [...document.querySelectorAll<HTMLElement>('button')].find((b) => visible(b) && words(b).includes('Pro Services')), 'Pro Services'));
   for (const [label, value] of SETUP_FIELDS) await typeInto(await field(label), value, label === 'CEO or owner' ? 45 : 28);
+  await sceneEnd();
   await click(await control('Next', 'button'));
   await wait(2400);
   await click(await control('Next', 'button'));
@@ -270,6 +285,7 @@ async function play() {
   const ryan = await find(() => [...document.querySelectorAll<HTMLElement>('label')].find((l) => words(l).startsWith('Ryan')), 'Ryan');
   await click(ryan);
   await wait(1600);
+  await sceneEnd();
   await click(await control('Next', 'button'));
 
   // 3. Michael gets ready.
@@ -279,6 +295,7 @@ async function play() {
   await wait(2000);
   await click(await control('Next', 'button'));
   await wait(2600);
+  await sceneEnd();
   await click(await control('Open the office', 'button'), false);
   setOverlay({ curtain: 1 });
   await wait(450);
@@ -291,6 +308,7 @@ async function play() {
   setOverlay({ curtain: 0 });
   await openTheOffice();
   officeHum();
+  await sceneEnd();
 
   // 5. The team asks you.
   caption(5, "The team asks you only what they can't decide.", 'floor');
@@ -303,6 +321,8 @@ async function play() {
     await wait(1700);
   }
   await wait(1200);
+
+  await sceneEnd();
 
   // 6. You answer once.
   caption(6, 'Answer once. Michael hands it to the right person.', 'floor');
@@ -318,6 +338,8 @@ async function play() {
   await wait(1500);
   msg('god', 'kelly', 'request', 'Margaret Chen, IRA beneficiary');
   await wait(1100);
+
+  await sceneEnd();
 
   // 7. The work goes out.
   caption(7, 'Kelly writes to Margaret and sends it from clients@.', 'floor');
@@ -340,12 +362,15 @@ async function play() {
   refreshNeedsYou();
   await wait(1800);
 
+  await sceneEnd();
+
   // 8. Tasks.
   caption(8, 'Every task on one board, with who has it.', 'view');
   await click(await control('Tasks', 'button'));
   await wait(2600);
   await click(await find(() => [...document.querySelectorAll<HTMLElement>('[data-demo-view] *')].filter((e) => visible(e) && words(e) === 'Hendersons, Q4 advisory fee').pop(), 'the Hendersons card'));
   await wait(4200);
+  await sceneEnd();
   await click(await find(() => document.querySelector<HTMLElement>('[role="dialog"] button[aria-label="Close"]'), 'Close'));
   useStore.setState({ taskDetailId: null } as never);
   await wait(1200);
@@ -361,6 +386,7 @@ async function play() {
     const to = scroller.scrollHeight - scroller.clientHeight;
     for (let y = 0; y <= to; y += 6) { scroller.scrollTop = y; await wait(28); }
     await wait(2200);
+    await sceneEnd();
     scroller.scrollTo({ top: 0, behavior: 'smooth' });
   }
   await wait(2000);
@@ -369,6 +395,7 @@ async function play() {
   await click(await control('Office', 'button'));
   setOverlay({ cursor: { ...overlay.cursor, shown: false }, caption: null, end: true });
   await wait(7000);
+  await sceneEnd();
   if (!params.has('once')) location.reload();
 }
 
@@ -394,7 +421,7 @@ function Shell() {
         </div>
         {!whole && <SidebarSplitter width={SIDEBAR} onChange={() => {}} viewportWidth={1440} />}
         <div data-right-column="" style={{ width: SIDEBAR, flexShrink: 0, minHeight: 0, position: 'relative', zIndex: 60, display: whole ? 'none' : 'flex', flexDirection: 'column', overflow: 'hidden', margin: '4px 6px 0 0' }}>
-          <NeedsYouBoard config={config} />
+          <NeedsYouBoard />
         </div>
       </div>
       <TaskDetailOverlay />
@@ -484,13 +511,68 @@ function TrafficLights() {
   );
 }
 
+/** What the presenter holds: a click anywhere pauses or goes on (and no click
+ *  reaches the app, so a stray one can't derail the script); while paused the
+ *  wheel still scrolls what is under the mouse. The controls show when the
+ *  mouse moves and hide when it rests; a Paused badge stays while paused. */
+function Presenter() {
+  const { paused: held, stepping: steps } = useOverlay();
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!awake) return;
+    const id = window.setTimeout(() => setAwake(false), 2500);
+    return () => window.clearTimeout(id);
+  }, [awake]);
+  const wake = () => setAwake((a) => (a ? a : true));
+  // Going on hides the controls at once, so they never cover what the pointer
+  // clicks next; while paused the badge keeps them up.
+  const toggle = () => { setPaused(!paused); setAwake(false); };
+  const scrollUnder = (e: WheelEvent) => {
+    if (!held) return;
+    let el = document.elementsFromPoint(e.clientX, e.clientY).find((x) => !(x as HTMLElement).dataset.demoShield) as HTMLElement | undefined;
+    while (el && !(el.scrollHeight > el.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement ?? undefined;
+    el?.scrollBy({ top: e.deltaY });
+  };
+  const show = awake || held;
+  const pill: CSSProperties = {
+    display: 'flex', alignItems: 'center', gap: 6, padding: 6, borderRadius: 999,
+    background: 'rgba(17, 18, 28, .86)', color: '#fff', boxShadow: '0 10px 30px rgba(0,0,0,.22)', backdropFilter: 'blur(8px)',
+    fontFamily: 'var(--cth-font-ui)', fontSize: 13, fontWeight: 500
+  };
+  const btn = (on = false): CSSProperties => ({
+    display: 'flex', alignItems: 'center', gap: 7, height: 32, padding: '0 12px', borderRadius: 999, border: 'none', cursor: 'pointer',
+    background: on ? 'var(--cth-indigo)' : 'rgba(255,255,255,.12)', color: '#fff', font: 'inherit'
+  });
+  return (
+    <>
+      <div data-demo-shield="1" onClick={toggle} onMouseMove={wake} onWheel={scrollUnder}
+        style={{ position: 'fixed', inset: 0, zIndex: 9990, cursor: 'default' }} />
+      <div onMouseMove={wake} style={{
+        position: 'fixed', right: 16, bottom: 16, zIndex: 10001, opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none',
+        transform: show ? 'none' : 'translateY(6px)', transition: 'opacity 250ms, transform 250ms', ...pill
+      }}>
+        {held && <span style={{ padding: '0 8px 0 10px', color: 'rgba(255,255,255,.75)' }}>Paused</span>}
+        <button type="button" style={btn(held)} onClick={toggle} title="Space">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>{held
+            ? <path d="M2.5 1.5v9l8-4.5z" fill="currentColor" />
+            : <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" fill="currentColor" />}</svg>
+          {held ? 'Go on' : 'Pause'}
+        </button>
+        <button type="button" style={btn(steps)} onClick={() => setStepping(!stepping)} title="S">Stop after each scene</button>
+        <button type="button" style={btn()} onClick={() => location.reload()} title="R">Start over</button>
+      </div>
+    </>
+  );
+}
+
 function Demo() {
   const [phase, set] = useState<'setup' | 'office'>('setup');
   useEffect(() => {
     setPhase = set;
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === ' ') { e.preventDefault(); paused = !paused; }
+      if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+      if (e.key.toLowerCase() === 's') setStepping(!stepping);
       if (e.key.toLowerCase() === 'r') location.reload();
     };
     window.addEventListener('keydown', onKey);
@@ -505,6 +587,7 @@ function Demo() {
       <Caption />
       <EndCard />
       <Curtain />
+      <Presenter />
     </>
   );
 }

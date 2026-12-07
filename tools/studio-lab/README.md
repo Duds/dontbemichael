@@ -35,8 +35,9 @@ npm run demo
 writes `docs/demo/office-demo.html`: a self playing, two minute demo for a
 fictional financial planning firm, from setup to three weeks in (setup, the
 office opening, Needs you questions and one answered, the work going out,
-Tasks, Pulse). No controls; Space pauses, R starts over, C hides the captions,
-`?once` stops on the end card. The scene by scene script is
+Tasks, Pulse). A click or Space pauses and goes on; S (or `?step`) stops after each
+scene for a live talk; moving the mouse shows the controls; R starts over, C
+hides the captions, `?once` stops on the end card. The scene by scene script is
 `docs/demo/office-demo-script.md`; the page is `demo.tsx` on `demoData.ts`.
 
 ## Recording

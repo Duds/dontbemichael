@@ -81,6 +81,17 @@ test('the office demo builds into one self-contained HTML file, a fictional offi
   }
 });
 
+test('the office demo pauses for a presenter and can stop after every scene', () => {
+  // Value: protects=a presenter can hold the demo to talk (click, Space, the controls) and step it scene by scene; fails_when=the pause stops holding the script clock, a scene loses its stop, or clicks reach the app; why_new=owner asked to pause the demo to talk longer (2026-12-07); seam=source pins; no_claim=how it looks (checked by a playthrough)
+  const fs = require('node:fs');
+  const demo = fs.readFileSync(path.resolve(__dirname, '../tools/studio-lab/demo.tsx'), 'utf8');
+  assert.match(demo, /if \(!paused\) left -= now - last;/, 'every wait counts only playing time');
+  assert.equal((demo.match(/await sceneEnd\(\);/g) ?? []).length, 10, 'each of the ten scenes ends in a stop');
+  assert.match(demo, /let stepping = params\.has\('step'\);/);
+  assert.match(demo, /data-demo-shield="1" onClick=\{toggle\}/, 'a click pauses and never reaches the app');
+  assert.match(demo, /e\.key === ' '\) \{ e\.preventDefault\(\); setPaused\(!paused\); \}/);
+});
+
 test('the reference screens do not shoot the Meet step setup no longer has', () => {
   // Value: protects=`npm run shoot` keeps working after the Meet step went; fails_when=tools/studio-lab/shoot.mjs or tools/studio-lab/reference.tsx still names it; why_new=owner 2026-10-30; seam=source pins; no_claim=the shots themselves
   const fs = require('node:fs');
