@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format is based on
 
 Don't Be Michael keeps its own version line, starting at 0.0.1.
 
+## [Unreleased]
+
+### Added
+- **Three newer Claude models to choose from.** Haiku 5.5, Sonnet 5.5 and Fable 5.2 are in each member's model list, each first in its group, so a recommendation for a faster or stronger model names the newest.
+
+### Fixed
+- **Michael starts on Windows again.** His instructions had grown past what a Windows command line holds, so his Claude never started there. On Windows every Claude member now gets its instructions through a file.
+- **Hire checks and Work style rewrites answer properly on Windows.** Windows cut the question at its first line break, so Claude answered only that line, in words. The question now goes in a file Claude reads as its instructions, every line kept.
+- **A member doing real work is no longer stopped for writing fast.** Reading several web pages at once, or running helper agents, could pass the speed limit mid task. The limit now holds back only a member writing with no sign of work.
+- **A member Claude stopped on request is reported as stopped**, not as a crash.
+- **A member that tidies its conversation while idle stays idle**, so the mail waiting for it is typed in. It showed "Back at it" for good and its inbox waited, which held closing time.
+- **No member files its whole inbox at once.** One moved six "Email approved" notes away unread, so the approved emails never went. Every member now files each message by name, and the app refuses a wildcard move of an inbox. A member's own folders that happen to be called inbox are not affected.
+- **The business dictionary keeps out one particular email, template, file or step.** A fifth check tells members such things are how work gets done, not what a word means.
+- **A link to a file whose path has spaces opens again** in Ask me.
+- **A long member name reads whole** in the person panel: the status pill moves under it when the two don't fit.
+
 ## [0.5.4] (2026-12-07)
 
 ### Added
