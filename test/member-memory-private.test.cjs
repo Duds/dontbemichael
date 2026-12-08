@@ -30,7 +30,7 @@ const F = loadTs('src/shared/folderAccess.ts');
 const { MemoryManager, otherWings } = loadTs('src/main/memory.ts');
 
 const posix = { skip: process.platform === 'win32' ? 'posix paths' : false };
-const promptOf = (inj) => inj.args[inj.args.indexOf('--append-system-prompt') + 1];
+const promptOf = require('./prompt-of.cjs');
 
 test('a member\'s shell reads its own hive folder and no one else\'s, nor the hive\'s git history', posix, () => {
   // Value: protects=a teammate's notes can't be read by cat or grep in a shell; fails_when=the sandbox leaves agents/ or .git open, or closes the member's own folder; why_new=memory privacy; seam=none

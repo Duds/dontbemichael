@@ -159,8 +159,7 @@ const SHOTS: Record<string, Record<string, unknown>> = {
   'kelly-memory': { selectedId: 'kelly', needsYouOpen: false, sidebarTab: 'memory' },
   hire: {},
   'settings-autonomy': {},
-  // The office is open (DESIGN.md 7.24), so the board's answers are open too.
-  whatsapp: { launchLock: false, opening: { kind: 'over' } }
+  whatsapp: {}
 };
 const ONBOARDING: Record<string, 'business' | 'team' | 'ready'> = { 'onboarding-team': 'team', 'onboarding-business': 'business', 'onboarding-ready': 'ready' };
 // Kelly's WhatsApp suggestion on Needs you (branding/DESIGN.md 9.7, 9.24).
@@ -178,6 +177,11 @@ useStore.setState({
   needsYouOpen: true,
   floorView: 'office',
   godStatus: 'ready',
+  // Every shot is an everyday office that is already open (DESIGN.md 7.24):
+  // the opening is over, so the top bar reads Close office and Needs you's
+  // answers are open, never "Your answers open when everyone's in".
+  launchLock: false,
+  opening: { kind: 'over' },
   ...SHOTS[shot]
 } as never);
 

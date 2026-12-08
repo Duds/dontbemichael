@@ -22,7 +22,7 @@ const os = require('node:os');
 const path = require('node:path');
 const loadTs = require('./load-ts.cjs');
 
-const { HiveManager } = loadTs('src/main/hive.ts');
+const { HiveManager, claudePromptArgs } = loadTs('src/main/hive.ts');
 const { argsToCommandLine } = require('node-pty/lib/windowsPtyAgent.js');
 
 const KG_CLI = path.join('/Applications', 'Munder Difflin.app', 'Contents', 'Resources', 'kg.cjs');
@@ -40,9 +40,9 @@ async function floor(t, opts = {}) {
 
 /** The injected system prompt, whichever flag this provider carries it on. */
 function promptOf(inj) {
-  const i = inj.args.findIndex((a) => a === '--append-system-prompt');
-  assert.ok(i >= 0, 'the hive protocol must be on argv');
-  return inj.args[i + 1];
+  const prompt = require('./prompt-of.cjs')(inj);
+  assert.ok(typeof prompt === 'string' && prompt.length > 0, 'the hive protocol must reach the agent');
+  return prompt;
 }
 
 test('no POSIX shell variables survive into agent-facing text', async (t) => {
@@ -128,4 +128,47 @@ test('the injected prompt survives the Windows ARRAY argv path byte for byte', a
     prompt,
     'the child CRT un-escapes back to exactly the prompt we injected'
   );
+});
+
+// Value: protects=Michael starts on Windows: his prompt goes by file, so the command line stays under CreateProcess's 32,767 characters; fails_when=the prompt goes back on argv on Windows, the file lands in the agent's own workspace, or its text differs from the prompt; why_new=issue 768, error 206 on Windows 0.5.3 and 0.5.4; seam=promptViaFile set by hand, since CI on macOS cannot be Windows
+test('on Windows the prompt goes by file beside the settings, and the command line fits', async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'md-winprompt-file-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const hive = new HiveManager(() => home);
+  hive.promptViaFile = true;
+  const inj = await hive.ensureAgent(
+    { id: 'god-1', name: 'Michael', provider: 'claude', cwd: home, isGod: true },
+    { knowledgeGraph: true, kgCliPath: KG_CLI, businessFolder: home, business: { name: 'Northwind Cafe', city: 'Austin' } }
+  );
+  assert.equal(inj.args.indexOf('--append-system-prompt'), -1, 'no prompt text on the command line');
+  const i = inj.args.indexOf('--append-system-prompt-file');
+  assert.ok(i >= 0);
+  const file = inj.args[i + 1];
+  assert.equal(path.dirname(file), path.join(home, 'agent-settings'), 'the app\'s own folder, beside the settings');
+  assert.equal(path.basename(file), 'god-1.prompt.md');
+  assert.ok(!file.startsWith(path.join(home, 'hive') + path.sep), 'never inside the hive the agents write');
+  const prompt = fs.readFileSync(file, 'utf8');
+  assert.ok(prompt.length > 32767, 'Michael\'s prompt alone is past the Windows limit');
+  assert.match(prompt, /Business dictionary/);
+  const line = argsToCommandLine('C:\\Users\\me\\.local\\bin\\claude.exe', inj.args);
+  assert.ok(line.length < 32767, `the whole command line fits: ${line.length}`);
+});
+
+test('elsewhere the prompt stays on the command line, and the default follows the platform', async (t) => {
+  const { inj, hive } = await floor(t);
+  assert.equal(hive.promptViaFile, process.platform === 'win32');
+  if (process.platform !== 'win32') {
+    assert.equal(inj.args.indexOf('--append-system-prompt-file'), -1);
+    assert.ok(inj.args.indexOf('--append-system-prompt') >= 0);
+  }
+  assert.deepEqual(claudePromptArgs('P', null), ['--append-system-prompt', 'P']);
+  assert.deepEqual(claudePromptArgs('P', '/x/god.prompt.md'), ['--append-system-prompt-file', '/x/god.prompt.md']);
+});
+
+test('the prompt file is written whole or not at all', () => {
+  // A start overlapping a restart must never read half a prompt (ship review, 2026-12-08).
+  const src = fs.readFileSync(require('node:path').join(__dirname, '..', 'src/main/hive.ts'), 'utf8');
+  const block = src.slice(src.indexOf('const promptFile = this.promptViaFile'), src.indexOf('args.push(...claudePromptArgs('));
+  assert.match(block, /this\.atomicWriteText\(promptFile, claudePrompt\)/);
+  assert.doesNotMatch(block, /writeFileSync\(promptFile/);
 });

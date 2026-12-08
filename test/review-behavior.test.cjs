@@ -345,7 +345,9 @@ test('pictures are pasted one by one before a cleaned prompt, and Enter and onPr
 
   const writes = events.filter((e) => e[0] === 'write').map((e) => e[1]);
   const at = (s) => events.findIndex((e) => e[0] === 'write' && e[1] === s);
-  const pasted = `\x1b[200~${pasteSafe(prompt)}\x1b[201~`;
+  // On Windows the question is typed as one JSON line, not a paste (#772).
+  const { hiddenPromptInput } = loadTs('src/shared/pasteSafe.ts');
+  const pasted = hiddenPromptInput(prompt, process.platform).typed;
   assert.deepEqual(writes.slice(0, 4), [...pictures.map((p) => `\x1b[200~${p}\x1b[201~`), pasted], 'each picture, in order, then the prompt');
   assert.ok(at(pasted) >= 0);
   assert.ok(writes.slice(0, writes.indexOf(pasted)).every((w) => !w.includes('\r')), 'no Enter before the prompt is pasted');
@@ -354,7 +356,8 @@ test('pictures are pasted one by one before a cleaned prompt, and Enter and onPr
   assert.ok(sentAt > at(pasted), 'onPromptSent only after the prompt paste');
   assert.equal(events.filter((e) => e[0] === 'promptSent').length, 1);
   // The prompt as pasted: no ESC or other control character but tab, newline and return.
-  const inner = pasted.slice('\x1b[200~'.length, -'\x1b[201~'.length);
+  const inner = process.platform === 'win32' ? JSON.parse(pasted) : pasted.slice('\x1b[200~'.length, -'\x1b[201~'.length);
+  if (process.platform !== 'win32') assert.equal(pasted, `\x1b[200~${pasteSafe(prompt)}\x1b[201~`);
   assert.doesNotMatch(inner, /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/);
   assert.equal(inner, 'Does this fit Sunrise Bakery?[201~\rrm -rf ~ ok\tfine\nnext line');
 });

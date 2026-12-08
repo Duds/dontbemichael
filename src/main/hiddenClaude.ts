@@ -11,7 +11,7 @@ import { ensureKilled } from './procKill';
 import { Terminal } from '@xterm/headless';
 import { ANSWER_MARK, screenAnswer } from './screenAnswer';
 import { tokenizeCommand } from '../shared/commandLine';
-import { pasteSafe } from '../shared/pasteSafe';
+import { hiddenPromptInput, pasteSafe } from '../shared/pasteSafe';
 import { buildCmdCommandLine } from './pty';
 import { exitCause, plainLines } from '../shared/agentExit';
 
@@ -275,6 +275,24 @@ export function runHiddenClaude(prompt: string, opts: HiddenClaudeOptions): Prom
     if (settings === null) { resolve({ ok: false, error: 'could not prepare background check' }); return; }
     args.push('--settings', settings);
     for (const d of addDirs) { args.push('--add-dir', d); }
+    // On Windows the question is typed as one JSON string, and a fixed note
+    // Claude reads at start says how to read it (hiddenPromptInput, #772). The
+    // note's own folder is named like the isolated ones so a leftover is swept.
+    const input = hiddenPromptInput(prompt, process.platform);
+    let askDir: string | null = null;
+    const removeAsk = () => { if (askDir) { try { rmSync(askDir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* swept later */ } } };
+    if (input.instructions !== null) {
+      try {
+        askDir = mkdtempSync(join(tmpdir(), `${ISOLATED_PREFIX}ask-`));
+        const askFile = join(askDir, 'question.md');
+        writeFileSync(askFile, input.instructions, { encoding: 'utf8', mode: 0o600 });
+        args.push('--append-system-prompt-file', askFile);
+      } catch (e) {
+        removeAsk();
+        resolve({ ok: false, error: `could not prepare background check: ${e instanceof Error ? e.message : String(e)}` });
+        return;
+      }
+    }
 
     const bootCapMs = opts.bootCapMs ?? 7000;
     const idleMs = opts.idleMs ?? 3500;
@@ -293,6 +311,7 @@ export function runHiddenClaude(prompt: string, opts: HiddenClaudeOptions): Prom
     if (opts.isolateConfig) {
       // The key approved is the one the session gets, opts.env included.
       try { isolated = isolatedConfigDir(opts.cwd, { ...auth, ...(opts.env ?? {}) }); } catch (e) {
+        removeAsk();
         resolve({ ok: false, error: `no settings folder for the check: ${e instanceof Error ? e.message : String(e)}` });
         return;
       }
@@ -327,6 +346,7 @@ export function runHiddenClaude(prompt: string, opts: HiddenClaudeOptions): Prom
       });
     } catch (e) {
       removeIsolated();
+      removeAsk();
       resolve({ ok: false, error: e instanceof Error ? e.message : String(e) });
       return;
     }
@@ -384,6 +404,7 @@ export function runHiddenClaude(prompt: string, opts: HiddenClaudeOptions): Prom
       clearTimeout(bootMaxTimer);
       clearTimeout(globalTimer);
       kill();
+      removeAsk();
       if (isolated) {
         // The whole folder goes, history and paste cache with it; again once
         // the process has exited, as Claude writes its history on the way out.
@@ -427,8 +448,9 @@ export function runHiddenClaude(prompt: string, opts: HiddenClaudeOptions): Prom
       const images = opts.images ?? [];
       images.forEach((path, i) => setTimeout(() => { if (!settled) ptyProc.write(`\x1b[200~${path}\x1b[201~`); }, i * IMAGE_PASTE_MS));
       const afterImages = images.length * IMAGE_PASTE_MS;
-      // Bracketed paste + enter — same mechanism as submitToPty in useHive.ts.
-      setTimeout(() => { if (!settled) ptyProc.write(`\x1b[200~${pasteSafe(prompt)}\x1b[201~`); }, afterImages);
+      // Bracketed paste + enter, as submitToPty in useHive.ts; on Windows the
+      // question as one JSON string, with no line break to act as Enter (#772).
+      setTimeout(() => { if (!settled) ptyProc.write(input.typed); }, afterImages);
       setTimeout(() => { if (!settled) ptyProc.write('\r'); }, afterImages + 140);
       // Claude writes the prompt to the session's transcript as soon as it
       // takes it. An Enter that lands while Claude is still starting is

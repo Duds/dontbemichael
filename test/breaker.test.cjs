@@ -104,11 +104,48 @@ test('a success from another query_source does not end the run of errors', () =>
   assert.equal(beat(c, 'a', null, true, T0).state.level, 'healthy');
 });
 
-test('token velocity spike trips on the second sample', () => {
+test('token velocity spike trips on the second sample when nothing else shows work', () => {
   const b = makeBreaker();
-  beat(b, 'a', sample('a', T0, 0), true, T0);
-  const d = beat(b, 'a', sample('a', T0 + BEAT, 40_000), true, T0 + BEAT); // 80k/min
+  beat(b, 'a', sample('a', T0, 0), false, T0);
+  const d = beat(b, 'a', sample('a', T0 + BEAT, 40_000), false, T0 + BEAT); // 80k/min
   assert.equal(d.state.level, 'steering');
+  assert.match(d.state.reason, /velocity/);
+});
+
+// ── #770: speed alone is no loop ───────────────────────────────────────────
+// Research read several web pages at once (Claude reads each with Haiku) and
+// went past 60,000 output tokens a minute, mid task, with its last tool call
+// minutes old. Each sign of work keeps the velocity arm quiet; with none of
+// them it still trips.
+
+test('#770: a distinct tool call in the last 5 minutes exempts the velocity trip', () => {
+  const b = makeBreaker();
+  b.recordToolUse('a', 'WebFetch', { url: 'https://example.com/a' }, T0 - 3 * 60_000);
+  beat(b, 'a', sample('a', T0, 0), false, T0);
+  const d = beat(b, 'a', sample('a', T0 + BEAT, 34_000), false, T0 + BEAT); // 68k/min
+  assert.equal(d.state.level, 'healthy', `reason: ${d.state.reason}`);
+  const d2 = beat(b, 'a', sample('a', T0 + 2 * BEAT, 68_000), false, T0 + 2 * BEAT);
+  assert.equal(d2.state.level, 'healthy', 'two fast beats in a row are still work');
+});
+
+test('#770: hive messages or memory, a changed work folder, or the owner talking each exempt it', () => {
+  const run = (setup, progressing, lastWorkAt) => {
+    const b = makeBreaker();
+    setup(b);
+    beat(b, 'a', sample('a', T0, 0), progressing, T0, lastWorkAt);
+    return beat(b, 'a', sample('a', T0 + BEAT, 40_000), progressing, T0 + BEAT, lastWorkAt).state.level;
+  };
+  assert.equal(run(() => {}, true, undefined), 'healthy', 'progressing');
+  assert.equal(run(() => {}, false, T0 + BEAT - 60_000), 'healthy', 'work folder changed');
+  assert.equal(run((b) => b.recordUserPrompt('a', T0 - 1000), false, undefined), 'healthy', 'owner prompt');
+});
+
+test('#770: a tool call older than 5 minutes no longer exempts it', () => {
+  const b = makeBreaker();
+  b.recordToolUse('a', 'WebFetch', { url: 'https://example.com/a' }, T0 - 6 * 60_000);
+  beat(b, 'a', sample('a', T0, 0), false, T0);
+  const d = beat(b, 'a', sample('a', T0 + BEAT, 40_000), false, T0 + BEAT);
+  assert.equal(d.state.level, 'steering', `reason: ${d.state.reason}`);
   assert.match(d.state.reason, /velocity/);
 });
 
@@ -424,17 +461,12 @@ test('the conversation clock EXPIRES: a stale prompt does not blind the arm', ()
   assert.equal(d.state.level, 'steering', `reason: ${d.state.reason}`);
 });
 
-test('a human prompt does not exempt the loop, error-storm, or velocity arms', () => {
+test('a human prompt does not exempt the loop or error-storm arms', () => {
   const b = makeBreaker();
   b.recordUserPrompt('a', T0 - 1000);
   for (let i = 0; i < 8; i++) b.recordToolUse('a', 'Bash', { cmd: 'same' });
   assert.equal(beat(b, 'a', null, true, T0).state.level, 'steering'); // loop still trips
-
-  const b2 = makeBreaker();
-  b2.recordUserPrompt('a', T0 - 1000);
-  beat(b2, 'a', sample('a', T0, 0), true, T0);
-  const d = beat(b2, 'a', sample('a', T0 + BEAT, 40_000), true, T0 + BEAT); // 80k/min
-  assert.equal(d.state.level, 'steering', `reason: ${d.state.reason}`); // velocity still trips
+  // The velocity arm is exempt since #770: a live conversation is a sign of work.
 });
 
 // ── fix 2: recent distinct tool activity counts as progress ─────────────────

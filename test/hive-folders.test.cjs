@@ -20,9 +20,9 @@ const { HiveManager } = loadTs('src/main/hive.ts');
 
 /** The system-prompt text passed at spawn. */
 function promptOf(inj) {
-  const i = inj.args.indexOf('--append-system-prompt');
-  assert.ok(i >= 0, 'claude spawns carry an appended system prompt');
-  return inj.args[i + 1];
+  const prompt = require('./prompt-of.cjs')(inj);
+  assert.ok(typeof prompt === 'string', 'claude spawns carry an appended system prompt');
+  return prompt;
 }
 
 function setup(t) {

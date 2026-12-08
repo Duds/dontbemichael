@@ -4,8 +4,9 @@ The real office studio, on a fictional team (Harbor & Pine), with a button for
 every animation the app plays: messages, conversations, tool use, mail in and
 out, a WhatsApp chat, scheduled jobs, Michael pointing and asking you, your messages, a task
 reaching Done, idle chatter and banter (paper planes and mail between two
-quiet people), a new hire, the office opening and closing, and
-the time of day. Each button fires the same event the app listens to, so what
+quiet people), a new hire, the office opening and closing, a new office's
+first launch (the setup card checking off Michael, the team, schedules and
+first tasks, then All set), and the time of day. Each button fires the same event the app listens to, so what
 you see is what the app does (branding/DESIGN.md 8.12).
 
 Every pod shows only its chip, so the office reads clean on camera. A card
@@ -24,6 +25,23 @@ writes `docs/demo/studio-lab.html`: one self-contained file (script, styles,
 fonts and images inlined). Open it in any browser, offline, by double-click.
 It is built from the app's own studio components, so rebuild it after a
 design change to show the office as the app now draws it.
+
+## Office demo
+
+```
+npm run demo
+```
+
+writes `docs/demo/office-demo.html`: a self playing, two minute demo for a
+fictional financial planning firm, from setup to three weeks in (setup, the
+office opening, Needs you questions and one answered, the work going out,
+Tasks, Pulse). A click or Space pauses and goes on; S (or `?step`) stops after each
+scene for a live talk; moving the mouse shows the controls; R starts over, C
+hides the captions, `?once` stops on the end card. The scene by scene script is
+`docs/demo/office-demo-script.md`; the page is `demo.tsx` on `demoData.ts`.
+It also writes `docs/demo/office-demo-fit.html` (from `demo-fit.html`): the
+demo scaled to fit any window, for the web and slides. To host it, serve the
+two files from one folder, the fit page as that folder's `index.html`.
 
 ## Recording
 

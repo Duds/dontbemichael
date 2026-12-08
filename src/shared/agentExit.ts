@@ -10,7 +10,7 @@
 import { clipUnits } from './cutText';
 
 /** Why an engine exited, as far as its last output tells. */
-export const EXIT_CAUSES = ['unknown-option', 'signed-out', 'not-found', 'other'] as const;
+export const EXIT_CAUSES = ['unknown-option', 'signed-out', 'not-found', 'stopped', 'other'] as const;
 export type ExitCause = (typeof EXIT_CAUSES)[number];
 
 /** A member whose terminal ended by itself, until it starts again. */
@@ -63,5 +63,10 @@ export function exitCause(tail: string | undefined): ExitCause {
   if (/unknown option|unknown argument|unrecognized option|unexpected argument/.test(text)) return 'unknown-option';
   if (/not logged in|please run \/login|invalid api key|authentication_error|oauth token has expired/.test(text)) return 'signed-out';
   if (/command not found|no such file or directory|enoent|is not recognized as an internal or external command/.test(text)) return 'not-found';
+  // Claude's own goodbye: it was asked to stop (code 143 is SIGTERM) and shut
+  // down cleanly, which is no crash (#771: a whole team stopped this way at
+  // once, from outside the app). Claude Code may draw its words with cursor
+  // moves, so spaces are not relied on.
+  if (text.replace(/\s+/g, '').includes('resumethissessionwith')) return 'stopped';
   return 'other';
 }

@@ -1,3 +1,3 @@
-- **A new office shows itself setting up.** Then a short tour.
-- Files you attach reach the member doing the work.
-- The team fills the business dictionary without waiting on you.
+- **Michael starts on Windows again.** Hire checks answer there too.
+- No member files its whole inbox at once.
+- A working member is no longer stopped for writing fast.

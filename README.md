@@ -43,8 +43,8 @@ runs on your computer.
 > brings you only the calls that need you.
 
 > [!TIP]
-> **New in 0.5.4: a new office shows itself setting up.** A checklist card shows Michael and the
-> team clocking in, schedules set and first tasks handed out, then a short tour of the office.
+> **New in 0.5.5: Michael starts on Windows again.** Hire checks and Work style rewrites answer
+> properly there too, and no member files its whole inbox at once.
 
 ## Contents
 

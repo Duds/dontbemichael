@@ -25,6 +25,8 @@ import { useStore } from '@/store/store';
 import { StudioStage } from '@/scene/studio/StudioStage';
 import { NeedsYouButton } from '@/shell/TopBar';
 import { ClosingTimeBar, type ClosingTimeState } from '@/components/ClosingTimeBar';
+import { ALL_SET_MS } from '@/shell/firstDay';
+import { SetupCard, setupStart, type SetupScript } from './setupCard';
 
 const params = new URLSearchParams(location.search);
 if (location.hash.includes('dark')) document.documentElement.dataset.cthTheme = 'dark';
@@ -81,6 +83,37 @@ function openOffice(hold: number, timers?: number[]): number {
   return hold + (order.length - 1) * 700;
 }
 
+/* ── A new office's first launch (docs/designs/first-launch-setup.md) ───────
+ * The opening becomes a checklist: Michael clocks in, the team clocks in, the
+ * schedules are set, first tasks are handed out, then "All set" for 2 s. The
+ * rows come from the app's own setupView; the lab only scripts what the hive
+ * would report (who is in, the schedules read, each first task handed out). */
+
+/** Who gets a first task on the lab's first day, in hand out order. */
+const FIRST_TASKS = ['pam', 'kelly', 'dwight', 'oscar'];
+let setupTimers: number[] = [];
+const setSetup = (s: SetupScript | null) => window.dispatchEvent(new CustomEvent('lab:setup', { detail: s }));
+
+function runSetup() {
+  setupTimers.forEach((t) => window.clearTimeout(t));
+  setupTimers = [];
+  const s: SetupScript = setupStart();
+  const push = (ms: number, fn: () => void) => setupTimers.push(at(ms, () => { fn(); setSetup({ ...s }); }));
+  setSetup({ ...s });
+  const allIn = openOffice(900, setupTimers);
+  push(allIn + 500, () => { s.over = true; s.teamInAt = Date.now(); });
+  push(allIn + 1500, () => { s.scheduled = true; });
+  // Michael hands each first task out; the last one checks every row, and
+  // the card turns to "All set" at once, as FirstDayCard does.
+  FIRST_TASKS.forEach((id, i) => push(allIn + 2600 + i * 1100, () => {
+    s.handed = i + 1;
+    msg('god', id, 'request', 'Your first task');
+    if (s.handed === FIRST_TASKS.length) s.allSetAt = Date.now();
+  }));
+  const end = allIn + 2600 + (FIRST_TASKS.length - 1) * 1100;
+  setupTimers.push(at(end + ALL_SET_MS, () => setSetup(null)));
+}
+
 interface Play { group: string; label: string; run: () => void; loop?: boolean }
 const PLAYS: Play[] = [
   { group: 'Everyday work', label: 'Someone starts working', loop: true, run: () => {
@@ -123,6 +156,7 @@ const PLAYS: Play[] = [
   { group: 'Michael and you', label: 'Michael asks you (paper plane)', loop: true, run: () => msg('god', 'human', 'query', 'Refund or explain?', { needsHuman: true }) },
   { group: 'Michael and you', label: 'You talk to Michael', loop: true, run: () => msg('human', 'god', 'request', 'Can someone call Lakeview?') },
   { group: 'The office day', label: 'Office opens, lights come up', run: () => { openOffice(900); } },
+  { group: 'The office day', label: 'First launch: the setup card', run: () => runSetup() },
   { group: 'The office day', label: 'A new hire arrives', run: () => {
     const id = `jim${n++}`;
     useStore.setState({ agents: [...useStore.getState().agents, agent({ id, name: 'Jim', character: 'jim', status: 'idle', extra: { description: 'Sales rep' } })] } as never);
@@ -149,9 +183,11 @@ function Lab() {
   const [closing, setClosing] = useState<ClosingTimeState | null>(null);
   const [auto, setAuto] = useState(false);
   const [controls, setControls] = useState(!params.has('clean'));
+  const [setup, setSetupState] = useState<SetupScript | null>(null);
 
   useEffect(() => {
     ((w.__L ??= {}).onClosingTime ??= []).push((ev: { phase: string } & ClosingTimeState) => setClosing(ev.phase === 'cancelled' ? null : ev));
+    window.addEventListener('lab:setup', (e) => setSetupState((e as CustomEvent<SetupScript | null>).detail));
     const onKey = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'h' && !(e.target instanceof HTMLInputElement)) setControls((v) => !v); };
     window.addEventListener('keydown', onKey);
     if (params.has('hour')) at(200, () => setHour(Number(params.get('hour'))));
@@ -218,6 +254,7 @@ function Lab() {
       <div style={{ flex: 1, position: 'relative', minWidth: 0 }}>
         <div style={{ position: 'absolute', top: 14, right: 18, zIndex: 5 }}><NeedsYouButton /></div>
         <StudioStage config={config} quietCards />
+        {setup && <SetupCard s={setup} team={team()} firstTasks={FIRST_TASKS} schedules={1} />}
         {closing && <ClosingTimeBar closing={closing} onCancel={() => fire('onClosingTime', { phase: 'cancelled' })} onForceQuit={() => {}} onRetry={() => {}} />}
       </div>
     </div>

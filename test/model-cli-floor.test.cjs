@@ -46,6 +46,15 @@ test('models without a floor pass through untouched', () => {
   }
 });
 
+// Value: protects=Sonnet 5.5, Haiku 5.5 and Fable 5.2 start on an older Claude Code as the model before them; fails_when=a new catalog model has no floor; why_new=DeepSeek ship review 2026-12-08, the three joined the catalog (#774) with none; seam=none; no_claim=that the floors match Anthropic's docs beyond 2026-12-08
+test('every Claude model newer than the oldest Claude Code the app meets has a floor (#774)', () => {
+  assert.deepEqual(CLAUDE_MODEL_CLI_FLOOR['claude-sonnet-5-5'], { min: '2.1.284', fallback: 'claude-sonnet-5' });
+  assert.deepEqual(CLAUDE_MODEL_CLI_FLOOR['claude-haiku-5-5'], { min: '2.1.293', fallback: 'claude-haiku-4-5-20251001' });
+  assert.deepEqual(CLAUDE_MODEL_CLI_FLOOR['claude-fable-5-2'], { min: '2.1.321', fallback: 'claude-fable-5-1' });
+  assert.deepEqual(modelForCli('claude-fable-5-2', '2.1.300 (Claude Code)'), { model: 'claude-fable-5-1', downgraded: { from: 'claude-fable-5-2', need: '2.1.321', have: '2.1.300 (Claude Code)' } });
+  assert.deepEqual(modelForCli('claude-haiku-5-5', '2.1.339'), { model: 'claude-haiku-5-5' });
+});
+
 test('every fallback is a model the pickers offer', () => {
   const ids = catalog.providers.claude.map((m) => m.id);
   for (const [model, { fallback }] of Object.entries(CLAUDE_MODEL_CLI_FLOOR)) {

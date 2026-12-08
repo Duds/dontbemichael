@@ -2,7 +2,9 @@
  * Claude models that need a minimum Claude Code version, and what to run instead
  * on an older one.
  *
- * Opus 5.5 needs Claude Code 2.1.280 or later (Anthropic's model-config docs). An
+ * Opus 5.5 needs Claude Code 2.1.280 or later, Sonnet 5.5 2.1.284, Haiku 5.5
+ * 2.1.293 and Fable 5.2 2.1.321 (Anthropic's model-config docs and the Claude
+ * Code changelog, checked 2026-12-08 when the last three joined the catalog). An
  * older CLI rejects the id, and for Michael that is an office whose manager never
  * starts. The app installs the latest Claude Code on a new Mac, but an owner who
  * already had it may be behind, so every spawn checks: a model this CLI is too
@@ -21,7 +23,10 @@ export interface CliFloor {
 
 export const CLAUDE_MODEL_CLI_FLOOR: Readonly<Record<string, CliFloor>> = {
   'claude-opus-5-5': { min: '2.1.280', fallback: 'claude-opus-5' },
-  'claude-opus-5-5[1m]': { min: '2.1.280', fallback: 'claude-opus-5' }
+  'claude-opus-5-5[1m]': { min: '2.1.280', fallback: 'claude-opus-5' },
+  'claude-sonnet-5-5': { min: '2.1.284', fallback: 'claude-sonnet-5' },
+  'claude-haiku-5-5': { min: '2.1.293', fallback: 'claude-haiku-4-5-20251001' },
+  'claude-fable-5-2': { min: '2.1.321', fallback: 'claude-fable-5-1' }
 };
 
 export interface ModelForCli {

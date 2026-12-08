@@ -463,34 +463,36 @@ export class CircuitBreaker {
       if (dOut > 0 && dMin > 0) {
         const velocity = dOut / dMin;
         s.lastVelocity = velocity;
-        if (velocity > cfg.tokenVelocityPerMin) {
-          return { tripping: true, reason: `token velocity ${Math.round(velocity)}/min > ${cfg.tokenVelocityPerMin}/min` };
-        }
-        // (c) no-progress: burning output tokens while not coordinating. A recent
-        // DISTINCT tool call counts as progress too — background workflows and
-        // interactive sessions do real work that never touches the hive files
-        // (a single-call loop never refreshes that clock, and the loop/velocity
-        // arms above still backstop). A recent HUMAN PROMPT is the third leg
-        // (#376): a live conversation is prose in, prose out — neither hive
-        // files nor tool spans — and steering into it delivers a breaker
-        // message while the operator is typing. Same window as the other legs;
-        // a runaway loop is one prompt then many tool calls, so this clock
-        // goes stale exactly when it should. Debounced: fires only after
-        // NO_PROGRESS_BEATS consecutive beats, so a one-beat blip never steers.
+        // Signs the agent is working, each over the same window. A recent
+        // DISTINCT tool call counts — background workflows and interactive
+        // sessions do real work that never touches the hive files (a
+        // single-call loop never refreshes that clock, and the loop arm above
+        // still backstops). A recently changed working directory counts: the
+        // paths behind `progressing` are the inbox, the outbox and memory.md,
+        // none of them where work lands, so an agent that edits, builds and
+        // commits would otherwise read as wedged. A recent HUMAN PROMPT counts
+        // (#376, #425): a live conversation is prose in, prose out, and steering
+        // into it delivers a breaker message while the operator is typing. A
+        // runaway is one prompt then output with none of these, so each clock
+        // goes stale exactly when it should.
         const toolActive = nowMs - s.lastDistinctToolAt < PROGRESS_TOOL_WINDOW_MS;
-        // A recently-changed working directory is progress too. The question
-        // this arm asks is "is this agent doing anything"; until now it asked
-        // "is this agent COORDINATING". The paths behind `progressing` are the
-        // inbox, the outbox and memory.md - every one of them messaging or
-        // memory, none of them where work lands. An agent that edits, builds
-        // and commits touches none of them and reads as wedged. Same window as
-        // the tool clock, because it answers the same question over the same
-        // span of time.
         const workActive = typeof input.lastWorkAt === 'number' && input.lastWorkAt > 0
           && nowMs - input.lastWorkAt < PROGRESS_TOOL_WINDOW_MS;
-        // #425: a live human conversation is progress too, on the same window.
         const humanActive = nowMs - s.lastUserPromptAt < PROGRESS_TOOL_WINDOW_MS;
-        if (!input.progressing && !toolActive && !workActive && !humanActive) {
+        const working = input.progressing || toolActive || workActive || humanActive;
+        // Speed alone is no loop (#770). One conversation cannot write anywhere
+        // near the limit; only work running side by side gets there, such as a
+        // member reading several web pages at once (Claude reads each fetched
+        // page with Haiku) or running helper agents. Research tripped it twice
+        // that way, mid task, with tool calls minutes old. So the limit holds
+        // back only a member burning output with no sign of work.
+        if (velocity > cfg.tokenVelocityPerMin && !working) {
+          return { tripping: true, reason: `token velocity ${Math.round(velocity)}/min > ${cfg.tokenVelocityPerMin}/min` };
+        }
+        // (c) no-progress: burning output tokens while not working, by the
+        // same signs. Debounced: fires only after NO_PROGRESS_BEATS
+        // consecutive beats, so a one-beat blip never steers.
+        if (!working) {
           s.noProgressBeats += 1;
           if (s.noProgressBeats >= NO_PROGRESS_BEATS) {
             return { tripping: true, reason: 'no-progress: generating tokens without coordinating (stale log/files)' };

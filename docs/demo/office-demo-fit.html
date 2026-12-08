@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Don't Be Michael · Office demo</title>
+<meta name="description" content="A two minute tour of Don't Be Michael, an AI office for your small business: setup, the office opening, questions answered, tasks and Pulse.">
+<!--
+  The office demo, fitted to any window: a slide's web frame, a laptop or a
+  phone. The demo is laid out for 1440 x 900; this page shows it at that size,
+  scaled down or up to fit, centered, so its layout never changes. It loads
+  office-demo.html from the same folder (or from the frame's data-src, as the
+  website does: /assets/office-demo.html) and passes the address's options on
+  (?step, ?once, ?nocaptions, #dark). Copied next to the demo by npm run demo.
+  The frame is sandboxed, as the site serves the demo, so keys pressed here go
+  to it as a message.
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #F7F7FB; }
+  #demo { position: absolute; left: 50%; top: 50%; width: 1440px; height: 900px; border: 0; transform-origin: center; }
+</style>
+</head>
+<body>
+<iframe id="demo" sandbox="allow-scripts" title="Don't Be Michael office demo"></iframe>
+<script>
+  const W = 1440, H = 900;
+  const frame = document.getElementById('demo');
+  const fit = () => { frame.style.transform = `translate(-50%, -50%) scale(${Math.min(innerWidth / W, innerHeight / H)})`; };
+  addEventListener('resize', fit);
+  fit();
+  // At /demo (no file name, no slash) a relative path would miss the folder.
+  const p = location.pathname;
+  const dir = /\.html?$/i.test(p) ? p.replace(/[^/]*$/, '') : p.replace(/\/?$/, '/');
+  // The site's data-src carries ?v= for its day cache; the options join it.
+  const src = frame.dataset.src ?? dir + 'office-demo.html';
+  const opts = location.search.slice(1);
+  frame.src = src + (opts ? (src.includes('?') ? '&' : '?') + opts : '') + location.hash;
+  if (location.hash.includes('dark')) document.body.style.background = '#14131C';
+  // Keys pressed before anyone clicks the demo still reach it (Space pauses).
+  frame.addEventListener('load', () => frame.contentWindow.focus());
+  addEventListener('keydown', (e) => {
+    if (![' ', 's', 'r', 'c'].includes(e.key.toLowerCase())) return;
+    e.preventDefault();
+    frame.contentWindow.postMessage({ demoKey: e.key }, '*');
+    frame.contentWindow.focus();
+  });
+</script>
+</body>
+</html>

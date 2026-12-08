@@ -1,6 +1,6 @@
 /**
  * Makes the reference shots repeatable. The page's clock starts at a fixed
- * time of day (10:42 today, or ?at=HH:MM) and ticks from there, so every shot
+ * time of day (10:42 today, or ?at=HH:MM; on a fixed day with ?on=YYYY-MM-DD) and ticks from there, so every shot
  * shows the same hour and the same "asked 5h ago" times; and Math.random is
  * seeded, so the same person says the same idle line every run. Imported
  * first, before anything reads either.
@@ -8,6 +8,10 @@
 const RealDate = Date;
 const [h, m] = (new URLSearchParams(location.search).get('at') ?? '10:42').split(':').map(Number);
 const target = new RealDate();
+// A fixed day as well, when a page sets one before this runs (the office
+// demo's Pulse reads a whole month; demoDay.ts), or ?on=YYYY-MM-DD.
+const on: string | null = (window as unknown as { __clockOn?: string }).__clockOn ?? new URLSearchParams(location.search).get('on');
+if (on) { const [y, mo, d] = on.split('-').map(Number); target.setFullYear(y, mo - 1, d); }
 target.setHours(h, m, 0, 0);
 const offset = target.getTime() - RealDate.now();
 

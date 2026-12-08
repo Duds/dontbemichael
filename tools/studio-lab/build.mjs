@@ -5,6 +5,7 @@
  * double-click, can be shared as a file, and records cleanly for demo videos.
  *
  *   npm run lab              writes docs/demo/studio-lab.html
+ *   npm run demo             writes docs/demo/office-demo.html (demo.tsx)
  *   node tools/studio-lab/build.mjs <out.html>
  *
  * It is built from the app's real studio components, so rebuilding after a
@@ -61,7 +62,10 @@ export async function buildLab(out = DEFAULT_OUT, { entry = 'lab.tsx', title = '
     plugins: [urlAsDataUrl],
     logLevel: 'error'
   });
-  const js = res.outputFiles.find((f) => f.path.endsWith('.js'))?.text ?? '';
+  // esbuild leaves an en or em dash literal inside a regex; written as its \u
+  // escape it means the same in a regex, string or template, and the page
+  // carries no dash (dontbemichael.com refuses any it serves).
+  const js = (res.outputFiles.find((f) => f.path.endsWith('.js'))?.text ?? '').replace(/[\u2013\u2014]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
   const css = res.outputFiles.find((f) => f.path.endsWith('.css'))?.text ?? '';
   const html = `<!doctype html>
 <html lang="en">
@@ -84,9 +88,22 @@ export async function buildLab(out = DEFAULT_OUT, { entry = 'lab.tsx', title = '
   return html;
 }
 
+/** The office demo (tools/studio-lab/demo.tsx, docs/demo/office-demo-script.md). */
+export const DEMO_OUT = path.join(root, 'docs/demo/office-demo.html');
+/** Beside it, office-demo-fit.html: the demo scaled to fit any window, for the
+ *  web and slides (dontbemichael.com/demo). */
+export const DEMO_FIT_OUT = path.join(root, 'docs/demo/office-demo-fit.html');
+export const buildDemo = async (out = DEMO_OUT) => {
+  const html = await buildLab(out, { entry: 'demo.tsx', title: 'Office demo' });
+  if (out) fs.copyFileSync(path.join(here, 'demo-fit.html'), path.join(path.dirname(out), 'office-demo-fit.html'));
+  return html;
+};
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const out = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_OUT;
-  buildLab(out).then((html) => {
-    console.log(`studio lab: ${path.relative(process.cwd(), out)} (${(html.length / 1024 / 1024).toFixed(1)} MB)`);
+  const demo = process.argv.includes('--demo');
+  const arg = process.argv.slice(2).find((a) => !a.startsWith('--'));
+  const out = arg ? path.resolve(arg) : demo ? DEMO_OUT : DEFAULT_OUT;
+  (demo ? buildDemo(out) : buildLab(out)).then((html) => {
+    console.log(`${demo ? 'office demo' : 'studio lab'}: ${path.relative(process.cwd(), out)} (${(html.length / 1024 / 1024).toFixed(1)} MB)`);
   }).catch((e) => { console.error(e); process.exit(1); });
 }

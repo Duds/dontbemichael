@@ -1,6 +1,6 @@
 # Don't Be Michael: features and changes
 
-Everything the app does today, and every release that got it here (0.0.1 to 0.5.4). Part 1 is
+Everything the app does today, and every release that got it here (0.0.1 to 0.5.5). Part 1 is
 written to be lifted onto the GitHub page and the website as it is; Part 2 is the full list, release
 by release.
 
@@ -373,6 +373,22 @@ moving, and brings you only the decisions that need you.
   as a picture, and a part you select pastes as clean as the whole, in light or dark mode.
 
 ## Part 2: Every change, release by release
+
+### 0.5.5 (2026-12-08)
+- Michael starts on Windows again: every Claude member there gets its instructions through a file,
+  since Michael's had grown past what a Windows command line holds.
+- Hire checks and Work style rewrites answer properly on Windows: the question is typed as one line
+  with its line breaks written inside it, and outside text never becomes part of Claude's
+  instructions.
+- No member files its whole inbox at once: each message is filed by name, and the app refuses a
+  wildcard move of an inbox.
+- A member doing real work is no longer stopped for writing fast; the speed limit holds back only a
+  member writing with no sign of work.
+- Haiku 5.5, Sonnet 5.5 and Fable 5.2 lead their groups in every model list; on a Claude Code too
+  old for one, the member starts on the model before it.
+- A member stopped on request is reported as stopped; one that tidies its conversation while idle
+  stays idle; the business dictionary gets a fifth check; a link to a path with spaces opens in Ask
+  me; a long member name reads whole in the person panel.
 
 ### 0.5.4 (2026-12-07)
 - A new office's first launch shows what it is setting up: a checklist card with Michael in, the

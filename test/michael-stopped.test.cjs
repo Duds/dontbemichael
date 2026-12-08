@@ -81,6 +81,22 @@ test('an exit says why on screen, and the failure report carries the closed caus
   assert.match(read('src/main/hive.ts'), /cause: exitCause\(tail\),/);
 });
 
+test('#771: Claude shutting down on a stop request is reported as stopped, never as a crash', () => {
+  // Value: protects=a whole team stopped from outside reads as a clean stop, not a Research crash; fails_when=Claude's goodbye is read as other, spaces drawn by cursor moves hide it, it outranks a real cause, or the report rejects the new cause; why_new=#771 (code-143:other, 12 members in one second); seam=none; no_claim=who sent the stop
+  const goodbye = '\x1b[?1049l\x1b[?25h\r\n\x1b]0;\x07\r\nResume this session with:\r\nclaude --resume ea855ddc-1642-484a-a8f4-9db484b66174\r\n';
+  assert.equal(exitCause(`Wednesday 10:21 PM\r\n◐ medium · /effort\r\nChecking for updates\r\n${goodbye}`), 'stopped');
+  assert.equal(exitCause('\x1b[1GResume\x1b[8Gthis\x1b[13Gsession\x1b[21Gwith:\r\nclaude --resume abc\r\n'), 'stopped', 'words drawn with cursor moves');
+  assert.equal(exitCause(`error: unknown option '--x'\r\n${goodbye}`), 'unknown-option', 'a real cause still wins');
+  assert.equal(exitCause('I will resume this session with the client tomorrow.\r\n' + 'line\r\n'.repeat(20) + 'Segmentation fault'), 'other', 'the words long before the end are business text');
+
+  const c = classifyLogEvent({ kind: 'agent-exit', exitCode: 143, cause: 'stopped' });
+  assert.deepEqual(c, { kind: 'agent-exit', detail: 'code-143:stopped' });
+  const report = { kind: 'agent-exit', detail: c.detail, errorName: 'Error', frames: [], fingerprint: 'abcdef012345', appVersion: '0.5.4', os: 'darwin', osVersion: '27.2.1', arch: 'arm64', engine: 'claude', engineVersion: '2.1.339', count: 12 };
+  assert.equal(validateReport(report), null);
+  const { hiddenErrorClass } = loadTs('src/shared/failureReport.ts');
+  assert.equal(hiddenErrorClass('ended without an answer: stopped'), 'session-ended-stopped', 'a background check stopped the same way keeps its own report');
+});
+
 test('main keeps who stopped by itself, and forgets them on their next start or report', () => {
   // Value: protects=the window learns Michael stopped; fails_when=an exit is not recorded, a clean exit of a member is shown as stopped, Michael's clean exit is not, or a member who started again stays stopped; why_new=the floor never learned Michael died; seam=source pins (the exit handler lives in index.ts); no_claim=explicit kills (they never reach the exit handler)
   const main = read('src/main/index.ts');
