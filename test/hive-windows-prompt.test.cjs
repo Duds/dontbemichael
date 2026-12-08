@@ -164,3 +164,11 @@ test('elsewhere the prompt stays on the command line, and the default follows th
   assert.deepEqual(claudePromptArgs('P', null), ['--append-system-prompt', 'P']);
   assert.deepEqual(claudePromptArgs('P', '/x/god.prompt.md'), ['--append-system-prompt-file', '/x/god.prompt.md']);
 });
+
+test('the prompt file is written whole or not at all', () => {
+  // A start overlapping a restart must never read half a prompt (ship review, 2026-12-08).
+  const src = fs.readFileSync(require('node:path').join(__dirname, '..', 'src/main/hive.ts'), 'utf8');
+  const block = src.slice(src.indexOf('const promptFile = this.promptViaFile'), src.indexOf('args.push(...claudePromptArgs('));
+  assert.match(block, /this\.atomicWriteText\(promptFile, claudePrompt\)/);
+  assert.doesNotMatch(block, /writeFileSync\(promptFile/);
+});

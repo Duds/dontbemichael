@@ -1624,7 +1624,8 @@ export class HiveManager {
     const promptFile = this.promptViaFile ? this.promptPathFor(dir) : null;
     if (promptFile) {
       mkdirSync(dirname(promptFile), { recursive: true });
-      writeFileSync(promptFile, claudePrompt, 'utf8');
+      // Whole or not at all: a start overlapping a restart never reads half.
+      this.atomicWriteText(promptFile, claudePrompt);
     }
     args.push(...claudePromptArgs(claudePrompt, promptFile));
 

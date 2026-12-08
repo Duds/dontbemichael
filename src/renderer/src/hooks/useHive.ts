@@ -782,7 +782,9 @@ export function useHive(config: HarnessConfig | null): void {
       } else if (e.event === 'PostCompact') {
         // Back to what it was doing: a compaction mid turn resumes the work, one
         // while idle leaves the agent idle and free to take its mail.
-        const wasIdle = idleAtCompact.current[e.agentId] === true;
+        // Only while it is still compacting: a prompt that arrived meanwhile
+        // set it working, and that turn is running now.
+        const wasIdle = idleAtCompact.current[e.agentId] === true && self.status === 'compacting';
         delete idleAtCompact.current[e.agentId];
         if (!breakerArmed && wasIdle) updateAgent(e.agentId, { status: 'idle', action: 'idle', carrying: undefined, actionDetail: undefined, actionAt: Date.now() });
         else if (!breakerArmed) updateAgent(e.agentId, { status: 'working', action: 'resumed', carrying: undefined, actionDetail: undefined, actionAt: Date.now() });
