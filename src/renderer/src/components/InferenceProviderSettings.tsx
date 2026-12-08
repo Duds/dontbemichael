@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fieldLabel, groupName, hint, panelStyle } from './fieldText';
 import { PixelButton } from './PixelButton';
@@ -25,7 +25,19 @@ export function InferenceProviderSettings(props: {
   stage: (patch: Partial<HarnessConfig>) => void;
 }) {
   const { t } = useTranslation();
-  const selected = props.inferenceProvider ?? 'subscription';
+  // Local selection state: the pick is STAGED (footer Save writes it), so
+  // reading the saved prop here made the toggle look dead: clicking
+  // OpenRouter changed nothing on screen until Save, and the Connect
+  // section below never appeared. Sync from the prop only when the saved
+  // value itself changes (e.g. after Save), not on every render.
+  const [selected, setSelected] = useState<InferenceProviderId>(props.inferenceProvider ?? 'subscription');
+  const savedProvider = useRef(props.inferenceProvider);
+  useEffect(() => {
+    if (props.inferenceProvider !== savedProvider.current) {
+      savedProvider.current = props.inferenceProvider;
+      setSelected(props.inferenceProvider ?? 'subscription');
+    }
+  }, [props.inferenceProvider]);
   const [hasKey, setHasKey] = useState(false);
   const [keyDraft, setKeyDraft] = useState('');
   const [keyNote, setKeyNote] = useState('');
@@ -45,6 +57,7 @@ export function InferenceProviderSettings(props: {
   }, []);
 
   const pickProvider = (id: InferenceProviderId): void => {
+    setSelected(id);
     props.stage({ inferenceProvider: id } as Partial<HarnessConfig>);
   };
 
@@ -64,6 +77,10 @@ export function InferenceProviderSettings(props: {
     setConnecting(true);
     setKeyNote('');
     try {
+      // Connecting implies OpenRouter inference: stage that choice too, so
+      // saving Settings after a connect does not leave the office on the
+      // subscription with a key it never uses.
+      pickProvider('openrouter');
       // Resolves only when the owner approves in the browser (or refuses /
       // times out): main runs the PKCE exchange and stores the key.
       const res = await window.cth.inferenceOpenRouterOAuth();
