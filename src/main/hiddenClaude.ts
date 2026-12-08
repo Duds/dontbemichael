@@ -275,9 +275,9 @@ export function runHiddenClaude(prompt: string, opts: HiddenClaudeOptions): Prom
     if (settings === null) { resolve({ ok: false, error: 'could not prepare background check' }); return; }
     args.push('--settings', settings);
     for (const d of addDirs) { args.push('--add-dir', d); }
-    // On Windows the question goes in a file Claude reads at start, line
-    // breaks kept, and only one short line is typed (hiddenPromptInput, #772).
-    // Its own folder, named like the isolated ones so a leftover is swept.
+    // On Windows the question is typed as one JSON string, and a fixed note
+    // Claude reads at start says how to read it (hiddenPromptInput, #772). The
+    // note's own folder is named like the isolated ones so a leftover is swept.
     const input = hiddenPromptInput(prompt, process.platform);
     let askDir: string | null = null;
     const removeAsk = () => { if (askDir) { try { rmSync(askDir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* swept later */ } } };
@@ -448,8 +448,8 @@ export function runHiddenClaude(prompt: string, opts: HiddenClaudeOptions): Prom
       const images = opts.images ?? [];
       images.forEach((path, i) => setTimeout(() => { if (!settled) ptyProc.write(`\x1b[200~${path}\x1b[201~`); }, i * IMAGE_PASTE_MS));
       const afterImages = images.length * IMAGE_PASTE_MS;
-      // Bracketed paste + enter, as submitToPty in useHive.ts; on Windows one
-      // short line, the question being in the instructions file (#769, #772).
+      // Bracketed paste + enter, as submitToPty in useHive.ts; on Windows the
+      // question as one JSON string, with no line break to act as Enter (#772).
       setTimeout(() => { if (!settled) ptyProc.write(input.typed); }, afterImages);
       setTimeout(() => { if (!settled) ptyProc.write('\r'); }, afterImages + 140);
       // Claude writes the prompt to the session's transcript as soon as it
