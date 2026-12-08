@@ -87,7 +87,14 @@ export async function buildLab(out = DEFAULT_OUT, { entry = 'lab.tsx', title = '
 
 /** The office demo (tools/studio-lab/demo.tsx, docs/demo/office-demo-script.md). */
 export const DEMO_OUT = path.join(root, 'docs/demo/office-demo.html');
-export const buildDemo = (out = DEMO_OUT) => buildLab(out, { entry: 'demo.tsx', title: 'Office demo' });
+/** Beside it, office-demo-fit.html: the demo scaled to fit any window, for the
+ *  web and slides (dontbemichael.com/demo). */
+export const DEMO_FIT_OUT = path.join(root, 'docs/demo/office-demo-fit.html');
+export const buildDemo = async (out = DEMO_OUT) => {
+  const html = await buildLab(out, { entry: 'demo.tsx', title: 'Office demo' });
+  if (out) fs.copyFileSync(path.join(here, 'demo-fit.html'), path.join(path.dirname(out), 'office-demo-fit.html'));
+  return html;
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const demo = process.argv.includes('--demo');

@@ -8,7 +8,12 @@ signed in or sent. Built into one file, `docs/demo/office-demo.html`, by
 
 - **Length:** about 2 minutes (the end card shows at 1:48 and holds 7 seconds),
   then it starts again.
-- **Screen:** made for a 1440 x 900 window; open it full screen to record.
+- **Screen:** laid out for 1440 x 900. `office-demo-fit.html`, built beside
+  it, shows it scaled to fit any window (a slide, a laptop, a phone), centered,
+  with the layout unchanged; that is the page for the web
+  (dontbemichael.com/demo, as `index.html` next to `office-demo.html`) and for
+  PowerPoint, where a web page goes on a slide through the Web Viewer add-in.
+  The address options below pass through it.
 - **Pausing to talk:** click anywhere or press Space to pause; do it again to
   go on. While paused a Paused badge shows bottom right, the office keeps its
   small animations, and the mouse wheel still scrolls (Pulse, for one). A click

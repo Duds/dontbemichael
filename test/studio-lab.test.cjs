@@ -89,7 +89,8 @@ test('the office demo pauses for a presenter and can stop after every scene', ()
   assert.equal((demo.match(/await sceneEnd\(\);/g) ?? []).length, 10, 'each of the ten scenes ends in a stop');
   assert.match(demo, /let stepping = params\.has\('step'\);/);
   assert.match(demo, /data-demo-shield="1" onClick=\{toggle\}/, 'a click pauses and never reaches the app');
-  assert.match(demo, /e\.key === ' '\) \{ e\.preventDefault\(\); setPaused\(!paused\); \}/);
+  assert.match(demo, /if \(key === ' '\) setPaused\(!paused\);/);
+  assert.doesNotMatch(demo, /e\.target instanceof HTMLInputElement/, 'Space pauses even while setup has a field focused');
 });
 
 test('the office demo fills the address at once, skips Manager and Permissions, and holds longest on Pulse', () => {
@@ -99,6 +100,18 @@ test('the office demo fills the address at once, skips Manager and Permissions, 
   assert.match(demo, /for \(const \[label, value\] of rest\) \{ fill\(/, 'the rest of the address fills at once');
   assert.match(demo, /setOverlay\(\{ curtain: 1, cursor: \{ \.\.\.overlay\.cursor, shown: false \} \}\);\n  await wait\(450\);\n  await nextUnseen\(\);\n  await nextUnseen\(\);/, 'Manager and Permissions pass under the curtain');
   assert.match(demo, /setOverlay\(\{ caption: null \}\);\n  await wait\(12000\);/, 'Pulse holds 12 s, caption gone');
+});
+
+test('the office demo fit page shows the demo at 1440 x 900 scaled to the window, from the same folder', () => {
+  // Value: protects=the page hosted at dontbemichael.com/demo and put on slides keeps the demo's layout and finds it at /demo with or without a slash; fails_when=the fit page loads the demo from elsewhere, from the network, or stops scaling; why_new=owner asked to host the demo for slides (2026-12-08); seam=source pins; no_claim=how it looks (checked in a browser at three sizes)
+  const fs = require('node:fs');
+  const fit = fs.readFileSync(path.resolve(__dirname, '../docs/demo/office-demo-fit.html'), 'utf8');
+  assert.equal(fit, fs.readFileSync(path.resolve(__dirname, '../tools/studio-lab/demo-fit.html'), 'utf8'), 'the committed copy is the source');
+  assert.match(fit, /const W = 1440, H = 900;/);
+  assert.match(fit, /scale\(\$\{Math\.min\(innerWidth \/ W, innerHeight \/ H\)\}\)/);
+  assert.match(fit, /frame\.src = dir \+ 'office-demo\.html' \+ location\.search \+ location\.hash;/);
+  assert.match(fit, /p\.replace\(\/\\\/\?\$\/, '\/'\)/, 'at /demo with no slash it still finds the folder');
+  assert.doesNotMatch(fit, /<script[^>]+src=|https?:\/\//i);
 });
 
 test('the reference screens do not shoot the Meet step setup no longer has', () => {

@@ -39,6 +39,9 @@ Tasks, Pulse). A click or Space pauses and goes on; S (or `?step`) stops after e
 scene for a live talk; moving the mouse shows the controls; R starts over, C
 hides the captions, `?once` stops on the end card. The scene by scene script is
 `docs/demo/office-demo-script.md`; the page is `demo.tsx` on `demoData.ts`.
+It also writes `docs/demo/office-demo-fit.html` (from `demo-fit.html`): the
+demo scaled to fit any window, for the web and slides. To host it, serve the
+two files from one folder, the fit page as that folder's `index.html`.
 
 ## Recording
 

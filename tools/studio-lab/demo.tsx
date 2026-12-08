@@ -596,10 +596,15 @@ function Demo() {
   useEffect(() => {
     setPhase = set;
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
-      if (e.key.toLowerCase() === 's') setStepping(!stepping);
-      if (e.key.toLowerCase() === 'r') location.reload();
+      // Only the script types in this page (no click reaches the app), so a
+      // key always means the demo, even while setup has a field focused; and
+      // it never lands in that field.
+      const key = e.key.toLowerCase();
+      if (![' ', 's', 'r', 'c'].includes(key)) return;
+      e.preventDefault();
+      if (key === ' ') setPaused(!paused);
+      if (key === 's') setStepping(!stepping);
+      if (key === 'r') location.reload();
     };
     window.addEventListener('keydown', onKey);
     void play().catch((e) => { console.error(e); if (!params.has('once')) window.setTimeout(() => location.reload(), 4000); });
