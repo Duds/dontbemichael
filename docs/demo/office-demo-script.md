@@ -6,7 +6,7 @@ office floor, Needs you, Tasks, Pulse) on made up data, so nothing is installed,
 signed in or sent. Built into one file, `docs/demo/office-demo.html`, by
 `npm run demo` (tools/studio-lab/demo.tsx).
 
-- **Length:** about 2 minutes (the end card shows at 1:50 and holds 7 seconds),
+- **Length:** about 2 minutes (the end card shows at 1:48 and holds 7 seconds),
   then it starts again.
 - **Screen:** made for a 1440 x 900 window; open it full screen to record.
 - **Pausing to talk:** click anywhere or press Space to pause; do it again to
@@ -49,25 +49,28 @@ placed where it covers nothing being clicked (beside the setup card, under the
 office floor, under Tasks and Pulse); a pointer moves to what is clicked or
 typed, so a viewer can follow without sound.
 
-### 1. Your business (0:00 to 0:25)
+### 1. Your business (0:00 to 0:20)
 **Caption:** Tell Michael about your business.
 - Setup opens on step 1. The pointer types the business name, picks **Pro
-  Services**, types the owner's name and website, then the address.
+  Services**, types the owner's name and website, then starts the street. The
+  whole address fills in at once, as a browser's autofill does, and holds so
+  it reads right away.
 - **Next.** Step 2 (Details) shows for a beat: legal name already filled from
   step 1, time zone and currency from the computer. **Next.**
 
-### 2. Your team (0:25 to 0:31)
+### 2. Your team (0:20 to 0:27)
 **Caption:** Pick your team. Michael suggests one for a planning office.
 - The Team step shows the Pro Services cast with Oscar, Pam, Kelly and Dwight
   already picked. The pointer adds **Ryan** (Marketing) for the note to past
   clients. **Next.**
 
-### 3. Michael gets ready (0:31 to 0:43)
+### 3. Michael gets ready (0:27 to 0:33)
 **Caption:** Michael runs the office on your own Claude account.
-- Manager step (Michael on Claude), **Next**; Permissions, **Next**; Ready:
-  Claude Code installed, the Claude account signed in. **Open the office.**
+- A quick fade skips the Manager and Permissions steps (their defaults stand)
+  and opens on Ready: Claude Code installed, the Claude account signed in.
+  **Open the office.**
 
-### 4. The office opens (0:43 to 0:53)
+### 4. The office opens (0:33 to 0:43)
 **Caption:** The office opens and sets itself up.
 - The office floor, every light off. Michael clocks in, then each member's pod
   lights up. The top bar reads Opening; Needs you says answers open when
@@ -76,7 +79,7 @@ typed, so a viewer can follow without sound.
   set (Pam's inbox to zero, Oscar's weekly money summary, Ryan's note to past
   clients), first tasks handed out to Pam and Dwight, then **All set**.
 
-### 5. The team asks you (0:53 to 1:06)
+### 5. The team asks you (0:43 to 0:56)
 **Caption:** The team asks you only what they can't decide.
 - Questions land on Needs you one by one, each from Michael for a member:
   - **Kelly:** Margaret Chen asks how to change the beneficiary on her IRA. Send
@@ -89,33 +92,34 @@ typed, so a viewer can follow without sound.
     consult. Free 30 minute intro, or the $450 plan review?
 - Meanwhile the floor keeps working: Pam sorting hello@, Dwight following up.
 
-### 6. You answer once (1:06 to 1:15)
+### 6. You answer once (0:56 to 1:05)
 **Caption:** Answer once. Michael hands it to the right person.
 - Kelly's question is open at the top. The pointer picks **Send the form and
   guide**, adds the note "Also offer her a 15 minute call to walk through it."
   and presses **Send option 1 and note to Kelly**.
 - The answer flies to Michael as a paper plane; Michael points at Kelly's pod.
 
-### 7. The work goes out (1:15 to 1:27)
+### 7. The work goes out (1:05 to 1:17)
 **Caption:** Kelly writes to Margaret and sends it from clients@.
 - Kelly's pod: reading clients@, finding the custodian's form, drafting, then
   the mail goes out of the clients@ mailbox. The card reaches Done. Oscar and
   Pam keep working in the background; Pam passes Oscar a note.
 
-### 8. Tasks (1:27 to 1:39)
+### 8. Tasks (1:17 to 1:28)
 **Caption:** Every task on one board, with who has it.
 - The Tasks tab: To do, Doing, Waiting, Blocked and Done. Kelly's Margaret Chen
   card sits in Done; the three open questions keep their cards Blocked. The
   pointer opens Oscar's Hendersons card, holds it a few seconds, then closes it.
 
-### 9. Pulse (1:39 to 1:50)
+### 9. Pulse (1:28 to 1:48)
 **Caption:** Three weeks in: what got done, and what it cost.
 - The Pulse tab for This month: emails handled, sent, tasks done and scheduled
   checks, each member's share, the plan's cost of the team's work, your time
   on Needs you and what the office kept safe. It scrolls down to the team at
-  work.
+  work (hours and cost per member) and holds there 12 seconds, the longest
+  stop in the demo, with the caption gone so nothing covers the bars.
 
-### 10. End card (1:50 to 1:57)
+### 10. End card (1:48 to 1:55)
 **Caption:** Don't Be Michael. An AI office for your small business.
 - Back on the office floor, the team at work behind the card. Then it starts
   over (unless `?once`).

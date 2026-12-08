@@ -92,6 +92,15 @@ test('the office demo pauses for a presenter and can stop after every scene', ()
   assert.match(demo, /e\.key === ' '\) \{ e\.preventDefault\(\); setPaused\(!paused\); \}/);
 });
 
+test('the office demo fills the address at once, skips Manager and Permissions, and holds longest on Pulse', () => {
+  // Value: protects=the owner's cut of the demo (2026-12-07): the address reads at once, the Manager and Permissions steps stay off screen, Pulse holds for talking; fails_when=the address is typed key by key again, a skipped step is shown, or the Pulse hold shrinks; why_new=owner review of the first cut; seam=source pins; no_claim=exact timings (checked by a playthrough)
+  const fs = require('node:fs');
+  const demo = fs.readFileSync(path.resolve(__dirname, '../tools/studio-lab/demo.tsx'), 'utf8');
+  assert.match(demo, /for \(const \[label, value\] of rest\) \{ fill\(/, 'the rest of the address fills at once');
+  assert.match(demo, /setOverlay\(\{ curtain: 1, cursor: \{ \.\.\.overlay\.cursor, shown: false \} \}\);\n  await wait\(450\);\n  await nextUnseen\(\);\n  await nextUnseen\(\);/, 'Manager and Permissions pass under the curtain');
+  assert.match(demo, /setOverlay\(\{ caption: null \}\);\n  await wait\(12000\);/, 'Pulse holds 12 s, caption gone');
+});
+
 test('the reference screens do not shoot the Meet step setup no longer has', () => {
   // Value: protects=`npm run shoot` keeps working after the Meet step went; fails_when=tools/studio-lab/shoot.mjs or tools/studio-lab/reference.tsx still names it; why_new=owner 2026-10-30; seam=source pins; no_claim=the shots themselves
   const fs = require('node:fs');

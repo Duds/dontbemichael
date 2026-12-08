@@ -19,12 +19,16 @@ export const HOME = '/Users/dana/Juniper';
 export const SETUP_FIELDS: Array<[label: string, value: string]> = [
   ['CEO or owner', 'Dana Whitfield'],
   ['Website', 'juniperplanners.com'],
+  // The address: the demo types the start of the street, then fills the rest.
   ['Street address', '48 Laurel Street'],
   ['City', 'Asheville'],
   ['State or region', 'NC'],
   ['Postal code', '28801'],
   ['Country', 'United States']
 ];
+
+/** The address part of SETUP_FIELDS, street first. */
+export const ADDRESS = SETUP_FIELDS.slice(2);
 
 /** The team the owner ends setup with: the pack's picks, and Ryan. */
 export const TEAM = ['pam', 'kelly', 'dwight', 'oscar', 'ryan'];

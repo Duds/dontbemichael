@@ -37,7 +37,7 @@ import { OnboardingWizard } from '@/components/OnboardingWizard';
 import { ALL_SET_MS } from '@/shell/firstDay';
 import { SetupCard, setupStart, type SetupScript } from './setupCard';
 import {
-  AT_WORK, ANSWERED_ID, BUSINESS, DETAIL_ID, FIRST_TASKS, HOME, MISSIONS, NOTE, OPTION, QUESTIONS, SETUP_FIELDS, TEAM,
+  ADDRESS, AT_WORK, ANSWERED_ID, BUSINESS, DETAIL_ID, FIRST_TASKS, HOME, MISSIONS, NOTE, OPTION, QUESTIONS, SETUP_FIELDS, TEAM,
   config as officeConfig, firstTaskCard, pulse, roster, tasks
 } from './demoData';
 import pro from '../../resources/packs/pro-services.json';
@@ -201,6 +201,20 @@ async function typeInto(el: HTMLInputElement | HTMLTextAreaElement, text: string
   await wait(200);
 }
 
+/** Sets a field at once, as a browser's address autofill does. */
+function fill(el: HTMLInputElement, text: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, text);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** Moves on a step under the curtain: no pointer, nothing to watch. */
+async function nextUnseen() {
+  const before = document.body.innerText;
+  (await control('Next', 'button')).click();
+  for (let i = 0; i < 40 && document.body.innerText === before; i++) await wait(50);
+  await wait(150);
+}
+
 /* ── The office ───────────────────────────────────────────────────────────── */
 
 const store = () => useStore.getState();
@@ -273,7 +287,15 @@ async function play() {
   await wait(1600);
   await typeInto(await field('Business name'), BUSINESS, 40);
   await click(await find(() => [...document.querySelectorAll<HTMLElement>('button')].find((b) => visible(b) && words(b).includes('Pro Services')), 'Pro Services'));
-  for (const [label, value] of SETUP_FIELDS) await typeInto(await field(label), value, label === 'CEO or owner' ? 45 : 28);
+  for (const [label, value] of SETUP_FIELDS.slice(0, 2)) await typeInto(await field(label), value, label === 'CEO or owner' ? 45 : 32);
+  // The address: a few keys of the street, then the whole of it at once, as
+  // autofill does, so it reads right away instead of being typed out.
+  const [street, ...rest] = ADDRESS;
+  await typeInto(await field(street[0]), street[1].slice(0, 5), 55);
+  fill(await field(street[0]) as HTMLInputElement, street[1]);
+  for (const [label, value] of rest) { fill(await field(label) as HTMLInputElement, value); await wait(70); }
+  scrollToSee(await field(rest[rest.length - 1][0]));
+  await wait(2200);
   await sceneEnd();
   await click(await control('Next', 'button'));
   await wait(2400);
@@ -288,13 +310,15 @@ async function play() {
   await sceneEnd();
   await click(await control('Next', 'button'));
 
-  // 3. Michael gets ready.
+  // 3. Michael gets ready. The Manager and Permissions steps pass behind the
+  // curtain (their defaults stand); the demo cuts to Ready.
+  setOverlay({ curtain: 1, cursor: { ...overlay.cursor, shown: false } });
+  await wait(450);
+  await nextUnseen();
+  await nextUnseen();
   caption(3, 'Michael runs the office on your own Claude account.', 'right');
-  await wait(2200);
-  await click(await control('Next', 'button'));
-  await wait(2000);
-  await click(await control('Next', 'button'));
-  await wait(2600);
+  setOverlay({ curtain: 0 });
+  await wait(3400);
   await sceneEnd();
   await click(await control('Open the office', 'button'), false);
   setOverlay({ curtain: 1 });
@@ -385,11 +409,13 @@ async function play() {
   if (scroller) {
     const to = scroller.scrollHeight - scroller.clientHeight;
     for (let y = 0; y <= to; y += 6) { scroller.scrollTop = y; await wait(28); }
-    await wait(2200);
-    await sceneEnd();
-    scroller.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  await wait(2000);
+  // The last of Pulse holds longest: the team at work, hours and cost per
+  // member, the most to talk over. The caption has had its turn; it goes, so
+  // it covers none of the bars.
+  setOverlay({ caption: null });
+  await wait(12000);
+  await sceneEnd();
 
   // 10. End card.
   await click(await control('Office', 'button'));
