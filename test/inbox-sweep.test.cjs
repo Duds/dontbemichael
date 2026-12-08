@@ -29,7 +29,16 @@ test('a move picked by a wildcard is a sweep; one by name, or reading, is not', 
     'find agents/god/inbox -name "*.json" -exec mv {} agents/god/inbox/.done/ \;',
     'sudo mv inbox/2026* inbox/.done/',
     'mv /Users/me/office/hive/agents/pam/inbox/*.json /Users/me/office/hive/agents/pam/inbox/.done/',
-    'mv agents/pam/inbox/* /tmp/'
+    'mv agents/pam/inbox/* /tmp/',
+    // A Windows agent's own paths, and a folder with a space in quotes (ship review, 2026-12-08).
+    'mv C:\\Users\\me\\office\\hive\\agents\\pam\\inbox\\*.json C:\\Users\\me\\office\\hive\\agents\\pam\\inbox\\.done\\',
+    'mv "/Users/me/My Office/hive/agents/pam/inbox/"*.json "/Users/me/My Office/hive/agents/pam/inbox/.done/"',
+    // From inside the inbox, or with a word in front of mv (DeepSeek, ship review 2026-12-08).
+    'cd agents/pam/inbox && mv *.json .done/',
+    'cd /Users/me/office/hive/agents/pam/inbox; mv * .done/',
+    'env mv agents/pam/inbox/*.json agents/pam/inbox/.done/',
+    'nice mv agents/pam/inbox/*.json agents/pam/inbox/.done/',
+    'LC_ALL=C mv agents/pam/inbox/*.json agents/pam/inbox/.done/'
   ];
   for (const c of sweeps) assert.equal(S.sweepsInbox(c), true, c);
   const fine = [
@@ -40,7 +49,12 @@ test('a move picked by a wildcard is a sweep; one by name, or reading, is not', 
     // A folder only named inbox is the member's own work (ship review, 2026-12-08).
     'mv src/inbox/*.ts src/mail/',
     'mv ~/Downloads/inbox/*.pdf invoices/',
-    'for f in client/inbox/*.eml; do mv "$f" archive/; done'
+    'for f in client/inbox/*.eml; do mv "$f" archive/; done',
+    // A move by name beside a wildcard move of some other inbox folder.
+    'mv agents/pam/inbox/a.json agents/pam/inbox/.done/ && mv src/inbox/*.ts lib/',
+    'cd agents/pam/inbox && mv 2026-12-07T22-46-07-261Z-12ea6a.json .done/',
+    'cd agents/pam/inbox && ls *.json && cd ../../.. && mv agents/pam/inbox/a.json agents/pam/inbox/.done/',
+    'cd src/inbox && mv *.ts ../mail/'
   ];
   for (const c of fine) assert.equal(S.sweepsInbox(c), false, c);
   assert.match(S.INBOX_SWEEP_REASON, /one mv per file/);

@@ -11,8 +11,9 @@
  * is not. Pure, so it tests as a module.
  */
 
-/** An inbox path with a wildcard in it: agents/god/inbox/*.json, inbox/2026*. */
-const INBOX_GLOB = /inbox\/[^\s'";|&<>]*[*?[]/;
+/** An inbox path with a wildcard in it: agents/god/inbox/*.json, inbox/2026*,
+ *  or a quoted folder followed by one: "/My Office/hive/agents/pam/inbox/"*.json. */
+const INBOX_GLOB = /inbox\/[^\s'";|&<>]*['"]?[*?[]/;
 
 export const INBOX_SWEEP_REASON =
   'Not run: move each message you read by its own file name, one mv per file (mv inbox/<its name>.json inbox/.done/). ' +
@@ -25,12 +26,24 @@ export const INBOX_SWEEP_REASON =
 const HIVE_INBOX = /agents\/[^\s/'";|&<>]+\/inbox\/|inbox\/\.done\b/;
 
 /** True when the command moves hive inbox files picked by a wildcard. */
-export function sweepsInbox(command: string): boolean {
-  if (typeof command !== 'string' || !/\bmv\b/.test(command) || !HIVE_INBOX.test(command)) return false;
-  // mv itself given a wildcard inbox path, in any simple command.
+export function sweepsInbox(raw: string): boolean {
+  if (typeof raw !== 'string') return false;
+  // A Windows agent is given its inbox with backslashes (C:\...\agents\pam\inbox),
+  // and reads the same once they are slashes.
+  const command = raw.replace(/\\/g, '/');
+  if (!/\bmv\b/.test(command) || !(HIVE_INBOX.test(command) || /\b(cd|pushd)\s+\S*agents\/[^\s/]+\/inbox\b/.test(command))) return false;
+  // mv itself given a wildcard hive inbox path, in any simple command (a move
+  // by name beside a wildcard move of some other inbox folder is fine).
+  // Run from inside the inbox (cd agents/pam/inbox && mv *.json .done/), a
+  // wildcard needs no inbox/ in front of it (ship review, 2026-12-08).
+  let inInbox = false;
   for (const seg of command.split(/;|&&|\|\||\||\n/)) {
-    const words = seg.trim().replace(/^(sudo|command|builtin)\s+/, '');
-    if (/^mv\b/.test(words) && INBOX_GLOB.test(words)) return true;
+    const words = seg.trim().replace(/^((sudo|command|builtin|env|nice|nohup|time|exec)\s+|[A-Za-z_]\w*=\S*\s+)+/, '');
+    const cd = /^(cd|pushd)\s+(\S+)/.exec(words);
+    if (cd) inInbox = /(^|\/)agents\/[^\s/]+\/inbox\/?['"]?$/.test(cd[2]);
+    if (!/^mv\b/.test(words)) continue;
+    if (INBOX_GLOB.test(words) && HIVE_INBOX.test(words)) return true;
+    if (inInbox && /(^|\s)[^\s'"]*[*?[]/.test(words.slice(2))) return true;
   }
   // A loop over a wildcard inbox path that moves what it loops over.
   for (const m of command.matchAll(/for\s+(\w+)\s+in\s+([^;\n]*)[;\n]\s*do\b([\s\S]*?)\bdone\b/g)) {
