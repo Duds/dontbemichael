@@ -859,7 +859,7 @@ test('a picture reaches only Claude: each pasted on its own before the prompt; a
   // Value: protects=the picture is attached before the prompt that names it, and no engine judges a picture it can't see; fails_when=the prompt is pasted first or Codex is sent a picture; why_new=D10, probe 2026-10-22; seam=source pin for the paste, real call for the guard; no_claim=Claude attaching it (probe)
   const hidden = read('src/main/hiddenClaude.ts');
   assert.match(hidden, /images\.forEach\(\(path, i\) => setTimeout\(\(\) => \{ if \(!settled\) ptyProc\.write\(`\\x1b\[200~\$\{path\}\\x1b\[201~`\); \}, i \* IMAGE_PASTE_MS\)\);/);
-  assert.match(hidden, /const afterImages = images\.length \* IMAGE_PASTE_MS;[\s\S]{0,200}ptyProc\.write\(hiddenPromptInput\(prompt, process\.platform\)\); \}, afterImages\);/);
+  assert.match(hidden, /const afterImages = images\.length \* IMAGE_PASTE_MS;[\s\S]{0,200}ptyProc\.write\(input\.typed\); \}, afterImages\);/);
   const { runHiddenModel } = loadTs('src/main/hiddenModel.ts');
   assert.deepEqual(await runHiddenModel('x', { engine: 'codex', model: 'm', cwd: os.tmpdir(), noTools: true, images: ['/tmp/a.png'] }), { ok: false, error: 'engine unavailable' });
 });
