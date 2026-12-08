@@ -62,7 +62,10 @@ export async function buildLab(out = DEFAULT_OUT, { entry = 'lab.tsx', title = '
     plugins: [urlAsDataUrl],
     logLevel: 'error'
   });
-  const js = res.outputFiles.find((f) => f.path.endsWith('.js'))?.text ?? '';
+  // esbuild leaves an en or em dash literal inside a regex; written as its \u
+  // escape it means the same in a regex, string or template, and the page
+  // carries no dash (dontbemichael.com refuses any it serves).
+  const js = (res.outputFiles.find((f) => f.path.endsWith('.js'))?.text ?? '').replace(/[\u2013\u2014]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
   const css = res.outputFiles.find((f) => f.path.endsWith('.css'))?.text ?? '';
   const html = `<!doctype html>
 <html lang="en">

@@ -4,6 +4,22 @@
  * subscription is recorded in window.__L so the lab can fire the same events
  * the app listens to; anything else resolves to null.
  */
+// Sandboxed on the website (a unique origin) the browser refuses storage, and
+// the app's saved choices (theme, Pulse's period) would fall back to their
+// defaults. A page lifetime store keeps them, so the page plays as it does
+// opened from disk.
+try { localStorage.getItem('cth.theme'); } catch {
+  const kept = new Map<string, string>();
+  const memory: Storage = {
+    get length() { return kept.size; },
+    key: (i) => [...kept.keys()][i] ?? null,
+    getItem: (k) => kept.get(k) ?? null,
+    setItem: (k, v) => { kept.set(k, String(v)); },
+    removeItem: (k) => { kept.delete(k); },
+    clear: () => kept.clear()
+  };
+  try { Object.defineProperty(window, 'localStorage', { value: memory, configurable: true }); } catch { /* left as it is */ }
+}
 try { localStorage.setItem('cth.theme', location.hash.includes('dark') ? 'dark' : 'light'); } catch { /* private window */ }
 
 const now = new Date().toISOString();

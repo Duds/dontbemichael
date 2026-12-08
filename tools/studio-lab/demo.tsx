@@ -607,8 +607,16 @@ function Demo() {
       if (key === 'r') location.reload();
     };
     window.addEventListener('keydown', onKey);
+    // The fit page (demo-fit.html) passes on keys pressed before anyone clicks
+    // the demo. On the web the demo runs sandboxed, another origin, so they
+    // come as a message; replayed as a keydown, they reach every key handler.
+    const onMessage = (m: MessageEvent) => {
+      const key = (m.data as { demoKey?: unknown } | null)?.demoKey;
+      if (m.source === window.parent && typeof key === 'string') window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    };
+    window.addEventListener('message', onMessage);
     void play().catch((e) => { console.error(e); if (!params.has('once')) window.setTimeout(() => location.reload(), 4000); });
-    return () => { window.removeEventListener('keydown', onKey); if (hum) window.clearInterval(hum); };
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('message', onMessage); if (hum) window.clearInterval(hum); };
   }, []);
   return (
     <>

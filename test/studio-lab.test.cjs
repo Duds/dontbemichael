@@ -78,6 +78,8 @@ test('the office demo builds into one self-contained HTML file, a fictional offi
     assert.doesNotMatch(html, /<link[^>]+href=["']?https?:/i);
     assert.doesNotMatch(html, /url\(["']?https?:/i);
     assert.doesNotMatch(html, /moblize/i);
+    // dontbemichael.com serves it, and refuses any en or em dash it serves.
+    assert.doesNotMatch(html, /[\u2013\u2014]/, 'no en or em dash, even inside a regex');
   }
 });
 
@@ -109,7 +111,10 @@ test('the office demo fit page shows the demo at 1440 x 900 scaled to the window
   assert.equal(fit, fs.readFileSync(path.resolve(__dirname, '../tools/studio-lab/demo-fit.html'), 'utf8'), 'the committed copy is the source');
   assert.match(fit, /const W = 1440, H = 900;/);
   assert.match(fit, /scale\(\$\{Math\.min\(innerWidth \/ W, innerHeight \/ H\)\}\)/);
-  assert.match(fit, /frame\.src = dir \+ 'office-demo\.html' \+ location\.search \+ location\.hash;/);
+  assert.match(fit, /const src = frame\.dataset\.src \?\? dir \+ 'office-demo\.html';/);
+  assert.match(fit, /frame\.src = src \+ \(opts \? \(src\.includes\('\?'\) \? '&' : '\?'\) \+ opts : ''\) \+ location\.hash;/, 'options join a ?v= with &');
+  assert.match(fit, /<iframe id="demo" sandbox="allow-scripts"/, 'framed as the site serves it');
+  assert.match(fit, /frame\.contentWindow\.postMessage\(\{ demoKey: e\.key \}, '\*'\)/, 'keys reach a sandboxed demo');
   assert.match(fit, /p\.replace\(\/\\\/\?\$\/, '\/'\)/, 'at /demo with no slash it still finds the folder');
   assert.doesNotMatch(fit, /<script[^>]+src=|https?:\/\//i);
 });
