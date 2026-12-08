@@ -26,14 +26,17 @@ const {
 const SHIPPED = {
   claude: [
     ["claude-opus-5-5", "Opus 5.5 · 1M"],
+    ["claude-fable-5-2", "Fable 5.2"],
     ["claude-fable-5-1", "Fable 5.1"],
     ["claude-fable-5", "Fable 5"],
     ["claude-opus-5", "Opus 5 · 1M"],
     ["claude-opus-4-8", "Opus 4.8"],
     ["claude-opus-4-8[1m]", "Opus 4.8 · 1M"],
+    ["claude-sonnet-5-5", "Sonnet 5.5"],
     ["claude-sonnet-5", "Sonnet 5"],
     ["claude-sonnet-4-6", "Sonnet 4.6"],
     ["claude-sonnet-4-6[1m]", "Sonnet 4.6 · 1M"],
+    ["claude-haiku-5-5", "Haiku 5.5"],
     ["claude-haiku-4-5-20251001", "Haiku 4.5"]
   ]
 };
@@ -65,6 +68,16 @@ test('the pickers offer exactly the models the catalog names', () => {
       provider
     );
   }
+});
+
+test('#774: the newest Claude model leads each tier, so advice suggests it', () => {
+  // teamAdvice.nextTier takes the first model of a tier as its newest.
+  const firstOf = (tier) => catalog.providers.claude.find((m) => m.tier === tier)?.id;
+  assert.equal(firstOf('top'), 'claude-opus-5-5');
+  assert.equal(firstOf('middle'), 'claude-sonnet-5-5');
+  assert.equal(firstOf('small'), 'claude-haiku-5-5');
+  const remote = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'docs', 'model-catalog.json'), 'utf8'));
+  assert.deepEqual(remote.providers, catalog.providers, 'the online list and the built-in one match');
 });
 
 test('the Claude list still offers the 1M-context assistant model', () => {
