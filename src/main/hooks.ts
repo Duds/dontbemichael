@@ -864,7 +864,7 @@ export class HookServer {
     // unread, so approved emails never went (2026-12-07; shared/inboxSweep.ts).
     if (event === 'PreToolUse' && agentId && p.tool_name === 'Bash') {
       const cmd = (p.tool_input as { command?: unknown } | undefined)?.command;
-      if (typeof cmd === 'string' && sweepsInbox(cmd)) {
+      if (typeof cmd === 'string' && sweepsInbox(cmd, p.cwd)) {
         return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: INBOX_SWEEP_REASON } };
       }
     }
