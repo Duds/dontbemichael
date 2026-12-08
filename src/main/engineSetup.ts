@@ -132,6 +132,10 @@ export async function readEngineSetupStatus(i: {
   /** Where `claude` resolves, or null when it is not installed. */
   claudePath: string | null;
   claudeAuth?: 'account' | 'apiKey';
+  /** The office's inference provider is OpenRouter: the saved key that
+   *  signs the team in is the OpenRouter one, reported as its own method
+   *  so cards never call it an Anthropic key. */
+  inferenceOpenRouter?: boolean;
   /** The Anthropic key is in the secret store. */
   hasKey: () => boolean;
   /** `claude auth status --json`, parsed; null when unreadable. */
@@ -143,7 +147,7 @@ export async function readEngineSetupStatus(i: {
   // An API key the owner chose signs every Claude agent in; no account needed.
   if (i.claudeAuth === 'apiKey') {
     const has = i.hasKey();
-    return { applies: true, ...team, installed: true, signedIn: has, method: 'apiKey', needed: engineSetupNeeded(true, has) };
+    return { applies: true, ...team, installed: true, signedIn: has, method: i.inferenceOpenRouter ? 'openrouter' : 'apiKey', needed: engineSetupNeeded(true, has) };
   }
   // A Claude too old to have `auth status` reads as unknown: never blocking.
   const auth = await i.authStatus(i.claudePath);

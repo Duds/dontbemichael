@@ -64,6 +64,11 @@ test('spawn env points Claude Code at OpenRouter with key and pinned model tiers
   const env = ip.openRouterEnv('sk-or-v1-secret', 'anthropic/claude-sonnet-4.5');
   assert.strictEqual(env.ANTHROPIC_BASE_URL, 'https://openrouter.ai/api');
   assert.strictEqual(env.ANTHROPIC_AUTH_TOKEN, 'sk-or-v1-secret');
+  // Per OpenRouter's Claude Code guide: ANTHROPIC_API_KEY must be explicitly
+  // blank, or Claude Code authenticates to Anthropic directly with it and
+  // the turn dies authentication_failed.
+  assert.strictEqual(env.ANTHROPIC_API_KEY, '');
+  assert.strictEqual(env.CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY, '1');
   assert.strictEqual(env.OPENROUTER_API_KEY, 'sk-or-v1-secret');
   for (const k of ['ANTHROPIC_MODEL', 'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_HAIKU_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL']) {
     assert.strictEqual(env[k], 'anthropic/claude-sonnet-4.5', k);

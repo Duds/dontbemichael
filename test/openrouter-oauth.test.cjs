@@ -165,6 +165,15 @@ test('PKCE pair matches the RFC 7636 test vector', () => {
     );
   });
 
+  await atest('testOpenRouterKey: 200 summary, 401 invalid, throw network', async () => {
+    const okFetch = async () => ({ ok: true, status: 200, json: async () => ({ data: { label: 'DontBeMichael', usage: 1.25, limit: 10 } }) });
+    assert.deepStrictEqual(await oauth.testOpenRouterKey(okFetch, FAKE_KEY), { ok: true, label: 'DontBeMichael', usage: 1.25, limit: 10 });
+    const badFetch = async () => ({ ok: false, status: 401, json: async () => ({}) });
+    assert.deepStrictEqual(await oauth.testOpenRouterKey(badFetch, FAKE_KEY), { ok: false, error: 'invalid' });
+    const netFetch = async () => { throw new Error('down'); };
+    assert.deepStrictEqual(await oauth.testOpenRouterKey(netFetch, FAKE_KEY), { ok: false, error: 'network' });
+  });
+
   if (failures) { console.error(`\n${failures} failure(s)`); process.exit(1); }
   console.log('\nall openrouter-oauth tests passed');
 })();

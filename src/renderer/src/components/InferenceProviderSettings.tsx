@@ -73,6 +73,29 @@ export function InferenceProviderSettings(props: {
   };
 
   const [connecting, setConnecting] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const testKey = async (): Promise<void> => {
+    setTesting(true);
+    setKeyNote('');
+    try {
+      const res = await window.cth.inferenceTestOpenRouterKey();
+      setHasKey(res.hasKey);
+      if (res.ok) {
+        const credit = res.limit == null
+          ? t('settings.agentsModels.openRouterKeyTestNoLimit', { usage: typeof res.usage === 'number' ? res.usage.toFixed(2) : '?' })
+          : t('settings.agentsModels.openRouterKeyTestOk', { usage: typeof res.usage === 'number' ? res.usage.toFixed(2) : '?', limit: res.limit.toFixed(2) });
+        setKeyNote(res.label ? `${credit} (${res.label})` : credit);
+      } else if (res.error === 'invalid') {
+        setKeyNote(t('settings.agentsModels.openRouterKeyTestInvalid'));
+      } else {
+        setKeyNote(t('settings.agentsModels.openRouterKeyTestFailed'));
+      }
+    } catch {
+      setKeyNote(t('settings.agentsModels.openRouterKeyTestFailed'));
+    } finally {
+      setTesting(false);
+    }
+  };
   const connectOAuth = async (): Promise<void> => {
     setConnecting(true);
     setKeyNote('');
@@ -189,6 +212,9 @@ export function InferenceProviderSettings(props: {
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <PixelButton variant="primary" size="sm" disabled={connecting} onClick={() => void connectOAuth()}>
               {t('settings.agentsModels.openRouterConnect')}
+            </PixelButton>
+            <PixelButton variant="secondary" size="sm" disabled={connecting || testing || !hasKey} onClick={() => void testKey()}>
+              {t('settings.agentsModels.openRouterTestKey')}
             </PixelButton>
             {connecting && <span style={hint}>{t('settings.agentsModels.openRouterConnecting')}</span>}
           </div>

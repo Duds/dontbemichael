@@ -19,8 +19,9 @@ export interface EngineSetupStatus {
   /** null: installed, but the sign in state could not be read. Never blocks. */
   signedIn: boolean | null;
   email?: string;
-  /** How Claude signs in: the owner's Claude account or an Anthropic API key. */
-  method?: 'account' | 'apiKey';
+  /** How Claude signs in: the owner's Claude account, an Anthropic API key,
+   *  or OpenRouter (the owner's OpenRouter key via the gateway env). */
+  method?: 'account' | 'apiKey' | 'openrouter';
   /** Michael cannot start until this is done. */
   needed: boolean;
   /** Once ready: the terminals that could not start for want of Claude and

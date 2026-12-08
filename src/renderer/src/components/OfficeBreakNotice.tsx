@@ -80,12 +80,13 @@ function OfficeStopCard({ view }: { view: OfficeBreakView }) {
   const credit = view.reason === 'credit';
   // How the office signs in decides the words and the fix (design D3).
   const onKey = engineSetup?.method === 'apiKey';
-  const key = !credit && onKey;
+  const onOpenRouter = engineSetup?.method === 'openrouter';
+  const key = !credit && (onKey || onOpenRouter);
   const title = t('officeStop.title');
   const line = view.checking ? null
     : credit ? (view.again ? t('officeStop.creditAgain') : t('officeStop.credit'))
-    : key ? t('officeStop.keyStopped') : t('officeStop.signIn');
-  const info = credit ? t(onKey ? 'officeStop.creditKeyInfo' : 'officeStop.creditInfo') : key ? t('officeStop.keyInfo') : t('officeStop.signInInfo');
+    : onOpenRouter ? t('officeStop.openRouterKeyStopped') : key ? t('officeStop.keyStopped') : t('officeStop.signIn');
+  const info = credit ? t(onKey ? 'officeStop.creditKeyInfo' : 'officeStop.creditInfo') : onOpenRouter ? t('officeStop.openRouterKeyInfo') : key ? t('officeStop.keyInfo') : t('officeStop.signInInfo');
   const closeFix = (): void => {
     // A finished sign in moves the stop to checking; a saved key does so in
     // main, with the terminals' restart (owner, B1).

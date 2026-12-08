@@ -39,7 +39,7 @@ import { makeTrustLayer, TRUST_MODEL, TRUST_TIMEOUT_MS } from './trustLayer';
 import { dataClassSettings } from '../shared/dataClasses';
 import { agentAccessSummary } from '../shared/agentAccess';
 import { normalizeInferenceProvider, normalizeOpenRouterModel, openRouterEnv, openRouterModelForRole, isOpenRouterModelSlug, isPlausibleOpenRouterKey, OPENROUTER_SECRET_REF } from '../shared/inferenceProvider';
-import { connectOpenRouterOAuth, OpenRouterOAuthError } from './openRouterOAuth';
+import { connectOpenRouterOAuth, OpenRouterOAuthError, testOpenRouterKey } from './openRouterOAuth';
 import { decodeCaseLogo, drawCaseSvg } from './caseLogoImage';
 import { RESEARCH_DESK_DIR, RESEARCH_ID, RESEARCH_NAME, RESEARCH_WORK_STYLE } from '../shared/research';
 import { initAutoUpdater, abortPendingRestart } from './updater';
@@ -2617,6 +2617,13 @@ function stopWords(reason: OfficeStopReason, until: number | null): StopWords {
     carryOn: CARRY_ON_NOTES.credit.body,
     over: 'The office is back at work.'
   };
+  if (reason === 'signin' && normalizeInferenceProvider(readConfig().inferenceProvider) === 'openrouter') return {
+    start: 'The office stopped. The OpenRouter key stopped working.',
+    subject: CARRY_ON_NOTES.apiKey.subject,
+    check: 'The office stopped because the OpenRouter key stopped working. A new key is in place, so work may start again now. Carry on with what was waiting.',
+    carryOn: CARRY_ON_NOTES.apiKey.body,
+    over: 'The office is back at work.'
+  };
   if (reason === 'signin') return readConfig().claudeAuth === 'apiKey' ? {
     start: 'The office stopped. The Anthropic API key stopped working.',
     subject: CARRY_ON_NOTES.apiKey.subject,
@@ -2662,7 +2669,8 @@ function onPlanSignal(signal: PlanSignal): void {
   }
   // A key that stopped working cannot fix itself: that stop waits for the
   // owner's new key, with no automatic recheck (eng R2).
-  const retry = !(signal.reason === 'signin' && readConfig().claudeAuth === 'apiKey');
+  const cfgNow = readConfig();
+  const retry = !(signal.reason === 'signin' && (cfgNow.claudeAuth === 'apiKey' || normalizeInferenceProvider(cfgNow.inferenceProvider) === 'openrouter'));
   const step = officeBreak.limitReached(signal.agentId, signal.reason, retry);
   // The engine's errors while it tried this turn, its retries included, were
   // the account refusing it, so they don't count toward a storm either.
@@ -6220,6 +6228,7 @@ ipcMain.handle('engineSetup:status', async (_e, provider?: unknown): Promise<Eng
     // On OpenRouter the setup step is satisfied by the OpenRouter key, the
     // same shape as the Anthropic API-key path: has key, no account needed.
     claudeAuth: normalizeInferenceProvider(cfg.inferenceProvider) === 'openrouter' ? 'apiKey' : cfg.claudeAuth,
+    inferenceOpenRouter: normalizeInferenceProvider(cfg.inferenceProvider) === 'openrouter',
     hasKey: () => normalizeInferenceProvider(cfg.inferenceProvider) === 'openrouter'
       ? integrations.hasSecret(OPENROUTER_SECRET_REF)
       : integrations.hasSecret(providerKeyRef('anthropic')),
@@ -6302,6 +6311,17 @@ ipcMain.handle('inference:openRouterKeyStatus', (): { hasKey: boolean } => ({ ha
 // exchanged and stored main-only; this resolves when the owner approves
 // (or refuses/times out), so the button can show it is waiting. One flow
 // at a time: a second click while waiting joins the same wait in the UI.
+// "Test key": validate the stored OpenRouter key main-only (the key never
+// crosses IPC either way) so Settings can say whether OpenRouter accepts
+// it and what credit it has, instead of the team finding out by failing.
+ipcMain.handle('inference:testOpenRouterKey', async (): Promise<{ ok: boolean; hasKey: boolean; label?: string; usage?: number; limit?: number | null; error?: string }> => {
+  const key = integrations.getSecret(OPENROUTER_SECRET_REF)?.trim();
+  if (!key) return { ok: false, hasKey: false, error: 'invalid' };
+  const res = await testOpenRouterKey(net.fetch as unknown as typeof fetch, key);
+  return res.ok
+    ? { ok: true, hasKey: true, label: res.label, usage: res.usage, limit: res.limit }
+    : { ok: false, hasKey: true, error: res.error };
+});
 let openRouterOAuthRunning = false;
 ipcMain.handle('inference:openRouterOAuth', async (): Promise<{ ok: boolean; hasKey: boolean; error?: string }> => {
   const hasKey = () => integrations.hasSecret(OPENROUTER_SECRET_REF);

@@ -57,7 +57,10 @@ export const OPENROUTER_MODELS: OpenRouterModel[] = [
   { id: 'google/gemini-2.5-pro', label: 'Gemini 2.5 Pro', roles: ['orchestrator', 'worker'], note: 'Very large context window; good for big folders.' },
   { id: 'google/gemini-2.5-flash', label: 'Gemini 2.5 Flash', roles: ['worker', 'helper'], note: 'Fast and cheap; the helper default.' },
   { id: 'deepseek/deepseek-chat-v3.1', label: 'DeepSeek V3.1', roles: ['worker', 'helper'], note: 'Open-weights coder at a low per-token price.' },
-  { id: 'deepseek/deepseek-r1', label: 'DeepSeek R1', roles: ['worker'], note: 'Reasoning model; slower, better on hard problems.' },
+  { id: 'deepseek/deepseek-r1-0528', label: 'DeepSeek R1', roles: ['worker'], note: 'Reasoning model; slower, better on hard problems.' },
+  { id: 'qwen/qwen3-coder', label: 'Qwen3 Coder', roles: ['worker'], note: 'Alibaba’s coding model; cheap and strong at tool calls.' },
+  { id: 'qwen/qwen-2.5-coder-32b-instruct', label: 'Qwen2.5 Coder 32B', roles: ['worker', 'helper'], note: 'Small, fast, very cheap coder for routine work.' },
+  { id: 'qwen/qwen3-32b', label: 'Qwen3 32B', roles: ['helper'], note: 'Small generalist for triage and formatting-class work.' },
   { id: 'meta-llama/llama-3.3-70b-instruct', label: 'Llama 3.3 70B', roles: ['worker', 'helper'], note: 'Open-weights generalist.' }
 ];
 
@@ -133,6 +136,12 @@ export function isOpenRouterModel(model: unknown): boolean {
  * subscription Anthropic model. Empty when there is no usable key: the
  * caller then spawns on the subscription auth instead of handing Claude
  * Code a half-configured endpoint it cannot sign in to.
+ *
+ * ANTHROPIC_API_KEY is set EMPTY on purpose, per OpenRouter's Claude Code
+ * guide: left set (by the parent env or a saved Anthropic key), Claude
+ * Code sends it as x-api-key to Anthropic directly and the turn dies
+ * authentication_failed even though the OpenRouter token is right. The
+ * empty string is the documented way to keep it out of the way.
  */
 export function openRouterEnv(key: string | undefined, model: string | undefined): Record<string, string> {
   const token = key?.trim();
@@ -141,6 +150,8 @@ export function openRouterEnv(key: string | undefined, model: string | undefined
   return {
     ANTHROPIC_BASE_URL: OPENROUTER_BASE_URL,
     ANTHROPIC_AUTH_TOKEN: token,
+    ANTHROPIC_API_KEY: '',
+    CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: '1',
     OPENROUTER_API_KEY: token,
     ANTHROPIC_MODEL: slug,
     ANTHROPIC_DEFAULT_OPUS_MODEL: slug,

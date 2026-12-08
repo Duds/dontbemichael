@@ -1014,6 +1014,10 @@ const api = {
    *  the exchanged key is stored main-only. The key never crosses IPC. */
   inferenceOpenRouterOAuth: (): Promise<{ ok: boolean; hasKey: boolean; error?: string }> =>
     ipcRenderer.invoke('inference:openRouterOAuth'),
+  /** Validate the stored OpenRouter key (main-only check): ok + credit
+   *  usage, or the failure kind. The key itself never crosses IPC. */
+  inferenceTestOpenRouterKey: (): Promise<{ ok: boolean; hasKey: boolean; label?: string; usage?: number; limit?: number | null; error?: string }> =>
+    ipcRenderer.invoke('inference:testOpenRouterKey'),
   /** A setup terminal ended, or an agent could not start for want of Claude. */
   onEngineSetupChanged: (cb: (e: { id: string; exitCode: number | null }) => void): (() => void) => {
     const listener = (_e: IpcRendererEvent, info: { id: string; exitCode: number | null }): void => cb(info);

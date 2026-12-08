@@ -110,6 +110,40 @@ export async function exchangeOpenRouterAuthCode(
   return key;
 }
 
+/**
+ * Validate a stored key against GET /api/v1/auth/key (the key's own
+ * usage/limit record). 401 means OpenRouter refused the key itself; a 200
+ * carries the label and credit usage so Settings can show the key works
+ * and has room. The key stays in main: only these summary fields cross IPC.
+ */
+export async function testOpenRouterKey(
+  fetchImpl: FetchImpl,
+  key: string
+): Promise<{ ok: true; label?: string; usage?: number; limit?: number | null } | { ok: false; error: 'invalid' | 'network' | 'refused' }> {
+  let res: Response;
+  try {
+    res = await fetchImpl(`${OPENROUTER_API_BASE}/auth/key`, {
+      headers: { authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(15_000)
+    });
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+  if (res.status === 401 || res.status === 403) return { ok: false, error: 'invalid' };
+  if (!res.ok) return { ok: false, error: 'refused' };
+  let data: Record<string, unknown> = {};
+  try {
+    const json = (await res.json()) as Record<string, unknown>;
+    data = (json.data && typeof json.data === 'object' ? json.data : {}) as Record<string, unknown>;
+  } catch { /* summary fields are optional */ }
+  return {
+    ok: true,
+    ...(typeof data.label === 'string' && data.label ? { label: data.label } : {}),
+    ...(typeof data.usage === 'number' ? { usage: data.usage } : {}),
+    limit: typeof data.limit === 'number' ? data.limit : null
+  };
+}
+
 const SUCCESS_PAGE = [
   '<!doctype html><meta charset="utf-8"><title>Connected</title>',
   '<body style="font-family:system-ui,sans-serif;padding:3rem;text-align:center">',

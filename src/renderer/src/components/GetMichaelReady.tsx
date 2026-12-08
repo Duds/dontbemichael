@@ -280,8 +280,8 @@ export function GetMichaelReady({ provider, onReadyChange, fix, manage }: {
             </div>
           </Row>
         );
-        return status?.method === 'apiKey' ? (
-        <Row icon="check" tone="ok" label={t('engineSetup.apiKey')} status={t('engineSetup.usingApiKey')}>
+        return status?.method === 'apiKey' || status?.method === 'openrouter' ? (
+        <Row icon="check" tone="ok" label={status?.method === 'openrouter' ? t('engineSetup.openRouter') : t('engineSetup.apiKey')} status={status?.method === 'openrouter' ? t('engineSetup.usingOpenRouter') : t('engineSetup.usingApiKey')}>
           {manage && (
             <div style={actions}>
               <PixelButton variant="secondary" size="sm" onClick={() => setKeyForm(true)}>{t('engineSetup.changeKey')}</PixelButton>
