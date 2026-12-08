@@ -60,7 +60,7 @@ test('the clock restarts on hook events only, never from the terminal parser', (
   // watchdog's guess (updateAgent(a.id, ...)) leaves the detail and clock alone.
   const idleSets = hive.match(/updateAgent\(e\.agentId, \{ status: 'idle', action: 'idle', carrying: undefined[^}]*\}/g) || [];
   // Antigravity's PostInvocation idle went with it (owner, 2026-11-11).
-  assert.equal(idleSets.length, 2, 'Stop and the idle Notification');
+  assert.equal(idleSets.length, 3, 'Stop, the idle Notification, and a compaction that began while idle');
   for (const p of idleSets) assert.match(p, /actionDetail: undefined, actionAt: Date\.now\(\)/, p);
   // Value: protects=a compacting or prompt-parked agent never shows the last tool's detail or its old clock; fails_when=the compact or at-prompt hook patch stops clearing them; why_new=only the idle patches were checked; seam=none
   for (const re of [
@@ -210,4 +210,18 @@ test('the still working pill sits in a 28 px target, and the row never jumps', (
   assert.match(bar, /const hitBtn: CSSProperties = \{\n\s*flexShrink: 0, height: 28,/);
   assert.match(bar, /style=\{hitBtn\}>\n\s*<span style=\{linkBtn\}>/);
   assert.match(bar, /marginTop: 6, minHeight: 28 \}\}/);
+});
+
+// Value: protects=a member Claude compacts while idle stays idle, so its inbox nudge (and closing time's message) is typed; fails_when=PostCompact marks every agent working again, or the idle reading is taken after PreCompact changes the status; why_new=2026-12-07, closing time waited on a member shown "Back at it" an hour after its last turn; seam=source pin
+test('a compaction that began while idle leaves the agent idle; one mid turn resumes the work', () => {
+  const hive = read('src/renderer/src/hooks/useHive.ts');
+  const pre = hive.indexOf("if (e.event === 'PreCompact') {");
+  const post = hive.indexOf("} else if (e.event === 'PostCompact') {");
+  assert.ok(pre > 0 && post > pre);
+  const preBlock = hive.slice(pre, post);
+  assert.ok(preBlock.indexOf("idleAtCompact.current[e.agentId] = self.status === 'idle';") < preBlock.indexOf("status: 'compacting'"), 'read before the status becomes compacting');
+  const postBlock = hive.slice(post, hive.indexOf("} else if (e.event === 'PreToolUse'", post));
+  assert.match(postBlock, /const wasIdle = idleAtCompact\.current\[e\.agentId\] === true;/);
+  assert.match(postBlock, /if \(!breakerArmed && wasIdle\) updateAgent\(e\.agentId, \{ status: 'idle', action: 'idle'/);
+  assert.match(postBlock, /else if \(!breakerArmed\) updateAgent\(e\.agentId, \{ status: 'working', action: 'resumed'/);
 });

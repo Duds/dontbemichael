@@ -599,6 +599,12 @@ export function useHive(config: HarnessConfig | null): void {
   // 'stopped' the avatar is pinned to 'looping' and hook events must NOT flip it
   // back to 'working' (the flicker the spec calls out); only a genuine Stop clears it.
   const breakerLevel = useRef<Record<string, string>>({});
+  // Whether each agent was idle when its compaction began. Claude compacts an
+  // idle conversation on its own ("Compacted while idle"), and no Stop follows
+  // its PostCompact: marking that agent working left it "Back at it" for good,
+  // so its inbox nudge, which waits for idle, never went (owner, 2026-12-07:
+  // closing time waited on a member who had been idle for an hour).
+  const idleAtCompact = useRef<Record<string, boolean>>({});
 
   // 0) Heal roster `description` from hive `role` when the floor caption was
   //    overwritten by a status string ("on standby") after hire.
@@ -770,10 +776,16 @@ export function useHive(config: HarnessConfig | null): void {
       // Hook events are the authoritative status source for real agents (the
       // pty-stream parser only refines the on-floor action/station).
       if (e.event === 'PreCompact') {
+        idleAtCompact.current[e.agentId] = self.status === 'idle';
         // #5C — agent entered /compact; show it's boxing up context, not frozen.
         if (!breakerArmed) updateAgent(e.agentId, { status: 'compacting', action: 'compacting context', carrying: undefined, actionDetail: undefined, actionAt: Date.now() });
       } else if (e.event === 'PostCompact') {
-        if (!breakerArmed) updateAgent(e.agentId, { status: 'working', action: 'resumed', carrying: undefined, actionDetail: undefined, actionAt: Date.now() });
+        // Back to what it was doing: a compaction mid turn resumes the work, one
+        // while idle leaves the agent idle and free to take its mail.
+        const wasIdle = idleAtCompact.current[e.agentId] === true;
+        delete idleAtCompact.current[e.agentId];
+        if (!breakerArmed && wasIdle) updateAgent(e.agentId, { status: 'idle', action: 'idle', carrying: undefined, actionDetail: undefined, actionAt: Date.now() });
+        else if (!breakerArmed) updateAgent(e.agentId, { status: 'working', action: 'resumed', carrying: undefined, actionDetail: undefined, actionAt: Date.now() });
       } else if (e.event === 'PreToolUse' && e.tool) {
         // A blocked event means the hook denied this call; nothing ran.
         // Do not update the agent's working state or count a tool use for it.
