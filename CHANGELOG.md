@@ -9,11 +9,11 @@ Don't Be Michael keeps its own version line, starting at 0.0.1.
 ## [Unreleased]
 
 ### Added
-- **Three newer Claude models to choose from.** Haiku 5.5, Sonnet 5.5 and Fable 5.2 are in each member's model list, each first in its group, so a recommendation for a faster or stronger model names the newest.
+- **Three newer Claude models to choose from.** Haiku 5.5, Sonnet 5.5 and Fable 5.2 are in each member's model list, each first in its group, so a recommendation for a faster or stronger model names the newest. On a Claude Code too old for one, the member starts on the model before it.
 
 ### Fixed
 - **Michael starts on Windows again.** His instructions had grown past what a Windows command line holds, so his Claude never started there. On Windows every Claude member now gets its instructions through a file.
-- **Hire checks and Work style rewrites answer properly on Windows.** Windows cut the question at its first line break, so Claude answered only that line, in words. The question now goes in a file Claude reads as its instructions, every line kept.
+- **Hire checks and Work style rewrites answer properly on Windows.** Windows cut the question at its first line break, so Claude answered only that line, in words. The question is now typed as one line with its line breaks written inside it, so every line arrives, and outside text it carries never becomes part of Claude's instructions.
 - **A member doing real work is no longer stopped for writing fast.** Reading several web pages at once, or running helper agents, could pass the speed limit mid task. The limit now holds back only a member writing with no sign of work.
 - **A member Claude stopped on request is reported as stopped**, not as a crash.
 - **A member that tidies its conversation while idle stays idle**, so the mail waiting for it is typed in. It showed "Back at it" for good and its inbox waited, which held closing time.
