@@ -286,7 +286,7 @@ test('agents are told to add notes, not logs, and closing time no longer writes 
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'md-memprompt-'));
   const hive = new HiveManager(() => home);
   const inj = await hive.ensureAgent({ id: 'oscar', name: 'Oscar', provider: 'claude', cwd: home });
-  const prompt = inj.args[inj.args.indexOf('--append-system-prompt') + 1];
+  const prompt = require('./prompt-of.cjs')(inj);
   assert.match(prompt, /add at most three short notes to .*memory.inbox\.md/);
   assert.match(prompt, /Don't write session logs or status updates/);
   assert.doesNotMatch(prompt, /append what you learned to memory\.md/);

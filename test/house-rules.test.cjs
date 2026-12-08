@@ -20,7 +20,7 @@ require.cache[electron] = {
 
 const { HiveManager, HOUSE_RULES, CHANGES_COME_BACK_HOUSE_RULE, michaelInstructions, teamMemberInstructions } = loadTs('src/main/hive.ts');
 
-const promptOf = (inj) => inj.args[inj.args.indexOf('--append-system-prompt') + 1];
+const promptOf = require('./prompt-of.cjs');
 
 test('Michael and every team member get the same house rules', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'md-rules-'));

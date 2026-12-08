@@ -22,7 +22,7 @@ require.cache[electron] = {
 };
 
 const { HiveManager, HOUSE_RULES } = loadTs('src/main/hive.ts');
-const promptOf = (inj) => inj.args[inj.args.indexOf('--append-system-prompt') + 1];
+const promptOf = require('./prompt-of.cjs');
 
 const business = {
   name: 'Pho Saigon Kitchen', city: 'Austin, TX', typeName: 'Restaurant & Food',

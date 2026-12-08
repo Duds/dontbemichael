@@ -47,7 +47,7 @@ test('every agent, Michael included, is told to search company knowledge, and no
   const { HiveManager } = loadTs('src/main/hive.ts');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'md-knowledge-'));
   const hive = new HiveManager(() => home);
-  const promptOf = (inj) => inj.args[inj.args.indexOf('--append-system-prompt') + 1];
+  const promptOf = require('./prompt-of.cjs');
   const opts = { knowledgeGraph: true, kgCliPath: '/App/kg.cjs', businessFolder: home };
   for (const meta of [
     { id: 'god', name: 'Michael', provider: 'claude', cwd: home, isGod: true },

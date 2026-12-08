@@ -20,8 +20,7 @@ const { OFFICE_ROLES } = loadTs('src/shared/officeRoles.ts');
 const read = (rel) => fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8');
 
 function promptOf(inj) {
-  const i = inj.args.indexOf('--append-system-prompt');
-  return inj.args[i + 1];
+  return require('./prompt-of.cjs')(inj);
 }
 
 function setup(t) {

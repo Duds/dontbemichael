@@ -801,6 +801,12 @@ export function geminiIncludeDirArg(cwd: string, dir: string): string | undefine
   return rel && !rel.includes(',') ? rel : undefined;
 }
 
+/** How the injected prompt reaches Claude Code: as text, or by the file it was
+ *  written to when the command line could not hold it (issue 768). */
+export function claudePromptArgs(prompt: string, promptFile: string | null): string[] {
+  return promptFile ? ['--append-system-prompt-file', promptFile] : ['--append-system-prompt', prompt];
+}
+
 export class HiveManager {
   /** Each agent's hook secret for its current start (issue #61), in memory
    *  only: never written to the hive or any file. A new start replaces it, so
@@ -1609,7 +1615,18 @@ export class HiveManager {
 
     const claudePrompt = this.injectedPrompt(meta, dir, root, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.businessFolder, opts.docTextCliPath, opts.kgRoot, opts.meaningSearch, opts.business);
     this._injectedPrompts.set(meta.id, claudePrompt);
-    args.push('--append-system-prompt', claudePrompt);
+    // Windows refuses a command line past 32,767 characters, and Michael's
+    // prompt alone is over 44,000: passed as an argument, his Claude never
+    // started there (error 206, issue 768). On Windows it goes through a file
+    // beside the agent's settings, in the app's own folder, never the agent's
+    // workspace. Elsewhere it stays an argument: there is no such limit, and
+    // the file flag is not in --help, so an older Claude Code may not take it.
+    const promptFile = this.promptViaFile ? this.promptPathFor(dir) : null;
+    if (promptFile) {
+      mkdirSync(dirname(promptFile), { recursive: true });
+      writeFileSync(promptFile, claudePrompt, 'utf8');
+    }
+    args.push(...claudePromptArgs(claudePrompt, promptFile));
 
     // Phase 1 — autonomy: attach lifecycle hooks via --settings (no edits to the
     // user's repo) so the agent reports activity and drains its inbox on Stop.
@@ -1962,6 +1979,14 @@ export class HiveManager {
   private settingsPathFor(dir: string): string {
     return join(dirname(this.root() ?? dirname(dir)), 'agent-settings', `${basename(dir)}.json`);
   }
+
+  /** Where a Claude agent's injected prompt is written when it goes by file. */
+  private promptPathFor(dir: string): string {
+    return join(dirname(this.root() ?? dirname(dir)), 'agent-settings', `${basename(dir)}.prompt.md`);
+  }
+
+  /** Whether Claude agents get their prompt through a file (Windows, issue 768). */
+  promptViaFile = process.platform === 'win32';
 
   private sandboxWritableDirs(meta: AgentMeta, dir: string, root: string, extra?: string[]): string[] {
     // Research writes only its own folders: never the hive, the palace or
