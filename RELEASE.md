@@ -1,12 +1,12 @@
-# Don't Be Michael v0.5.4
+# Don't Be Michael v0.5.5
 
 **An AI office for your small business.** Pick your kind of business, pick your team, and Michael, your office manager, runs the floor while you run the business.
 
-## What's new in 0.5.4
+## What's new in 0.5.5
 
-- **A new office shows itself setting up.** A checklist card shows Michael and the team clocking in, schedules set and first tasks handed out, then a short tour and Michael's note on your first minute.
-- **Files you attach reach the member doing the work,** in Ask me and Talk to Michael, wherever you keep them. Keys and login files are never handed over.
-- **The team fills the business dictionary,** instead of waiting on you, and a busy member's card no longer says "Nothing right now".
+- **Michael starts on Windows again,** and hire checks and Work style rewrites answer properly there.
+- **No member files its whole inbox at once,** so approved work is never filed away unread.
+- **A member doing real work is no longer stopped for writing fast,** and Haiku 5.5, Sonnet 5.5 and Fable 5.2 are in every model list.
 
 Every feature, release by release: [docs/FEATURES.md](https://github.com/agentvivekkumar/dontbemichael/blob/main/docs/FEATURES.md)
 
@@ -14,15 +14,15 @@ Every feature, release by release: [docs/FEATURES.md](https://github.com/agentvi
 
 | Platform | Download |
 |---|---|
-| Mac (Apple Silicon and Intel) | [`Dont-Be-Michael-0.5.4-mac-universal.dmg`](https://github.com/agentvivekkumar/dontbemichael/releases/latest/download/Dont-Be-Michael-0.5.4-mac-universal.dmg) |
+| Mac (Apple Silicon and Intel) | [`Dont-Be-Michael-0.5.5-mac-universal.dmg`](https://github.com/agentvivekkumar/dontbemichael/releases/latest/download/Dont-Be-Michael-0.5.5-mac-universal.dmg) |
 
 <!-- windows -->
-**Windows 11 (x64):** [`Dont-Be-Michael-0.5.4-win-x64-setup.exe`](https://github.com/agentvivekkumar/dontbemichael/releases/download/v0.5.4/Dont-Be-Michael-0.5.4-win-x64-setup.exe). ARM PCs aren't supported. This build is not yet signed with a Microsoft certificate: when Windows says **Windows protected your PC**, click **More info**, then **Run anyway**.
+**Windows 11 (x64):** [`Dont-Be-Michael-0.5.5-win-x64-setup.exe`](https://github.com/agentvivekkumar/dontbemichael/releases/download/v0.5.5/Dont-Be-Michael-0.5.5-win-x64-setup.exe). ARM PCs aren't supported. This build is not yet signed with a Microsoft certificate: when Windows says **Windows protected your PC**, click **More info**, then **Run anyway**.
 <!-- /windows -->
 
 Linux will follow.
 
-[Source code (zip)](https://github.com/agentvivekkumar/dontbemichael/archive/refs/tags/v0.5.4.zip) · [Source code (tar.gz)](https://github.com/agentvivekkumar/dontbemichael/archive/refs/tags/v0.5.4.tar.gz)
+[Source code (zip)](https://github.com/agentvivekkumar/dontbemichael/archive/refs/tags/v0.5.5.zip) · [Source code (tar.gz)](https://github.com/agentvivekkumar/dontbemichael/archive/refs/tags/v0.5.5.tar.gz)
 
 ## Installing on your Mac
 

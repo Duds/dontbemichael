@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format is based on
 
 Don't Be Michael keeps its own version line, starting at 0.0.1.
 
-## [Unreleased]
+## [0.5.5] (2026-12-08)
 
 ### Added
 - **Three newer Claude models to choose from.** Haiku 5.5, Sonnet 5.5 and Fable 5.2 are in each member's model list, each first in its group, so a recommendation for a faster or stronger model names the newest. On a Claude Code too old for one, the member starts on the model before it.
