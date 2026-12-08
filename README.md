@@ -9,6 +9,8 @@
 
 **[dontbemichael.com](https://dontbemichael.com)**
 
+Built by [Vivek Kumar](https://vivekkumar.ai) · [@vikceo on X](https://x.com/vikceo)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./branding/reference/studio/home-dark.png">
   <img src="./branding/reference/studio/home-light.png" alt="The office: a pod for each department around Michael's glass office, and the Needs you board on the right with what waits on you" width="1240">
@@ -387,6 +389,9 @@ Contributions are welcome. Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md). Fo
 idea? [Open an issue](https://github.com/agentvivekkumar/dontbemichael/issues).
 [`CONTRIBUTORS.md`](./CONTRIBUTORS.md) lists everyone with a merged pull request. Changes are in
 [`CHANGELOG.md`](./CHANGELOG.md).
+
+Don't Be Michael is built by [Vivek Kumar](https://vivekkumar.ai). Follow [@vikceo on X](https://x.com/vikceo) for
+updates.
 
 ## License
 
