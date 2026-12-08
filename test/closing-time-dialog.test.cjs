@@ -221,7 +221,7 @@ test('a compaction that began while idle leaves the agent idle; one mid turn res
   const preBlock = hive.slice(pre, post);
   assert.ok(preBlock.indexOf("idleAtCompact.current[e.agentId] = self.status === 'idle';") < preBlock.indexOf("status: 'compacting'"), 'read before the status becomes compacting');
   const postBlock = hive.slice(post, hive.indexOf("} else if (e.event === 'PreToolUse'", post));
-  assert.match(postBlock, /const wasIdle = idleAtCompact\.current\[e\.agentId\] === true && self\.status === 'compacting';/, 'a prompt that landed during the compaction set it working: that turn is not marked idle (ship review, 2026-12-08)');
+  assert.match(postBlock, /const wasIdle = idleAtCompact\.current\[e\.agentId\] === true && self\.status !== 'working';/, 'a prompt that landed during the compaction set it working: that turn is not marked idle (ship review, 2026-12-08)');
   assert.match(postBlock, /if \(!breakerArmed && wasIdle\) updateAgent\(e\.agentId, \{ status: 'idle', action: 'idle'/);
   assert.match(postBlock, /else if \(!breakerArmed\) updateAgent\(e\.agentId, \{ status: 'working', action: 'resumed'/);
 });

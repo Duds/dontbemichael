@@ -38,7 +38,11 @@ test('a move picked by a wildcard is a sweep; one by name, or reading, is not', 
     'cd /Users/me/office/hive/agents/pam/inbox; mv * .done/',
     'env mv agents/pam/inbox/*.json agents/pam/inbox/.done/',
     'nice mv agents/pam/inbox/*.json agents/pam/inbox/.done/',
-    'LC_ALL=C mv agents/pam/inbox/*.json agents/pam/inbox/.done/'
+    'LC_ALL=C mv agents/pam/inbox/*.json agents/pam/inbox/.done/',
+    // Into an inbox whose folder has a space, quoted or escaped (ship review pass 2).
+    'cd "C:\\Users\\Ann Lee\\HarnessAgents\\hive\\agents\\pam\\inbox" && mv *.json .done/',
+    "cd '/Users/ann/My Office/hive/agents/pam/inbox/' && mv * .done/",
+    'cd /Users/ann/My\\ Office/hive/agents/pam/inbox && mv *.json .done/'
   ];
   for (const c of sweeps) assert.equal(S.sweepsInbox(c), true, c);
   const fine = [
@@ -54,7 +58,10 @@ test('a move picked by a wildcard is a sweep; one by name, or reading, is not', 
     'mv agents/pam/inbox/a.json agents/pam/inbox/.done/ && mv src/inbox/*.ts lib/',
     'cd agents/pam/inbox && mv 2026-12-07T22-46-07-261Z-12ea6a.json .done/',
     'cd agents/pam/inbox && ls *.json && cd ../../.. && mv agents/pam/inbox/a.json agents/pam/inbox/.done/',
-    'cd src/inbox && mv *.ts ../mail/'
+    'cd src/inbox && mv *.ts ../mail/',
+    // popd or a bare cd leaves the inbox.
+    'pushd agents/pam/inbox && cat a.json; popd; mv /tmp/*.log /tmp/old/',
+    'cd agents/pam/inbox && ls; cd; mv *.log old/'
   ];
   for (const c of fine) assert.equal(S.sweepsInbox(c), false, c);
   assert.match(S.INBOX_SWEEP_REASON, /one mv per file/);

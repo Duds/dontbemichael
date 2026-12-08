@@ -31,7 +31,7 @@ export function sweepsInbox(raw: string): boolean {
   // A Windows agent is given its inbox with backslashes (C:\...\agents\pam\inbox),
   // and reads the same once they are slashes.
   const command = raw.replace(/\\/g, '/');
-  if (!/\bmv\b/.test(command) || !(HIVE_INBOX.test(command) || /\b(cd|pushd)\s+\S*agents\/[^\s/]+\/inbox\b/.test(command))) return false;
+  if (!/\bmv\b/.test(command) || !(HIVE_INBOX.test(command) || /\b(cd|pushd)\s+("[^"]*|'[^']*|(\/ |\S)*)agents\/[^\s/]+\/inbox\b/.test(command))) return false;
   // mv itself given a wildcard hive inbox path, in any simple command (a move
   // by name beside a wildcard move of some other inbox folder is fine).
   // Run from inside the inbox (cd agents/pam/inbox && mv *.json .done/), a
@@ -39,8 +39,11 @@ export function sweepsInbox(raw: string): boolean {
   let inInbox = false;
   for (const seg of command.split(/;|&&|\|\||\||\n/)) {
     const words = seg.trim().replace(/^((sudo|command|builtin|env|nice|nohup|time|exec)\s+|[A-Za-z_]\w*=\S*\s+)+/, '');
-    const cd = /^(cd|pushd)\s+(\S+)/.exec(words);
-    if (cd) inInbox = /(^|\/)agents\/[^\s/]+\/inbox\/?['"]?$/.test(cd[2]);
+    // A folder may be quoted or have an escaped space (C:\Users\Ann Lee\...),
+    // and popd or a bare cd leaves the inbox.
+    const cd = /^(cd|pushd)\s+("[^"]*"|'[^']*'|(\/ |\S)+)/.exec(words);
+    if (cd) inInbox = /(^|\/)agents\/[^\s/]+\/inbox\/?$/.test(cd[2].replace(/^['"]|['"]$/g, ''));
+    else if (/^(popd\b|cd\s*$)/.test(words)) inInbox = false;
     if (!/^mv\b/.test(words)) continue;
     if (INBOX_GLOB.test(words) && HIVE_INBOX.test(words)) return true;
     if (inInbox && /(^|\s)[^\s'"]*[*?[]/.test(words.slice(2))) return true;
