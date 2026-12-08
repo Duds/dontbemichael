@@ -101,6 +101,14 @@ test('every engine that claims the hive is spawned with the protocol', async (t)
           'codex: the protocol must not also ride argv when delivered at system-level');
         return;
       }
+      // On Windows Claude reads it from a file: a command line holds 32,767
+      // characters and Michael's prompt is past 44,000 (issue 768).
+      const file = injection.args.indexOf('--append-system-prompt-file');
+      if (preset.id === 'claude' && file >= 0) {
+        assert.ok(isProtocol(fs.readFileSync(injection.args[file + 1], 'utf8')), 'claude: the prompt file must carry the protocol');
+        assert.deepEqual(injection.args.filter(isProtocol), [], 'claude: the protocol must not also ride argv');
+        return;
+      }
       const carried = injection.args.filter(isProtocol);
       assert.equal(carried.length, 1,
         `${preset.id}: the protocol must be on argv exactly once, got args ${JSON.stringify(summarise(injection.args))}`);
