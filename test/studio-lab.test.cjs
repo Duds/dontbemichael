@@ -73,7 +73,7 @@ test('the office demo builds into one self-contained HTML file, a fictional offi
   const { buildDemo } = await import(pathToFileURL(path.resolve(__dirname, '../tools/studio-lab/build.mjs')).href);
   for (const html of [await buildDemo(null), fs.readFileSync(path.resolve(__dirname, '../docs/demo/office-demo.html'), 'utf8')]) {
     assert.match(html, /<title>Don't Be Michael · Office demo<\/title>/);
-    assert.match(html, /Juniper & Vale Financial Planning/);
+    assert.match(html, /Juniper Financial Planners/);
     assert.doesNotMatch(html, /<script[^>]+src=/i);
     assert.doesNotMatch(html, /<link[^>]+href=["']?https?:/i);
     assert.doesNotMatch(html, /url\(["']?https?:/i);

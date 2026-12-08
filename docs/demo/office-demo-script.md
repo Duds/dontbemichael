@@ -28,11 +28,11 @@ signed in or sent. Built into one file, `docs/demo/office-demo.html`, by
 
 | | |
 |---|---|
-| Business | Juniper & Vale Financial Planning |
+| Business | Juniper Financial Planners |
 | Kind | Pro Services (the pack for CPA, realtor, insurance and planning offices) |
 | Owner | Dana Whitfield |
 | Where | 48 Laurel Street, Asheville, NC 28801, United States |
-| Website | junipervale.com |
+| Website | juniperplanners.com |
 | Clients in the story | Margaret Chen (IRA beneficiary), the Hendersons (Q4 fee), the Parks and Lena Ortiz (review slot), Sam Reyes (referral) |
 
 The team, from the Pro Services pack: Michael (Office Manager), Pam (Executive

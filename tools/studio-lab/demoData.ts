@@ -1,5 +1,5 @@
 /**
- * The office demo's fictional firm, Juniper & Vale Financial Planning
+ * The office demo's fictional firm, Juniper Financial Planners
  * (docs/demo/office-demo-script.md): its people, settings, task cards, the
  * questions the team asks the owner, and three weeks of work for Pulse, run
  * through the app's own Pulse arithmetic. Everything here is made up.
@@ -12,13 +12,13 @@ import { learning, type NoteFact } from '@shared/teamLearning';
 import { scaleSnapshot } from '@shared/claudePlan';
 import type { PulseView } from '@shared/pulseView';
 
-export const BUSINESS = 'Juniper & Vale Financial Planning';
-export const HOME = '/Users/dana/Juniper & Vale';
+export const BUSINESS = 'Juniper Financial Planners';
+export const HOME = '/Users/dana/Juniper';
 
 /** What setup types, field by field (labels as the setup step shows them). */
 export const SETUP_FIELDS: Array<[label: string, value: string]> = [
   ['CEO or owner', 'Dana Whitfield'],
-  ['Website', 'junipervale.com'],
+  ['Website', 'juniperplanners.com'],
   ['Street address', '48 Laurel Street'],
   ['City', 'Asheville'],
   ['State or region', 'NC'],
@@ -62,10 +62,10 @@ export const config = {
   registeredRepos: [],
   businessTeam: TEAM.map((agentId) => ({ agentId })),
   mailboxes: [
-    { id: 'hello', address: 'hello@junipervale.com', status: 'connected' },
-    { id: 'clients', address: 'clients@junipervale.com', status: 'connected' },
-    { id: 'growth', address: 'growth@junipervale.com', status: 'connected' },
-    { id: 'billing', address: 'billing@junipervale.com', status: 'connected' }
+    { id: 'hello', address: 'hello@juniperplanners.com', status: 'connected' },
+    { id: 'clients', address: 'clients@juniperplanners.com', status: 'connected' },
+    { id: 'growth', address: 'growth@juniperplanners.com', status: 'connected' },
+    { id: 'billing', address: 'billing@juniperplanners.com', status: 'connected' }
   ],
   agentCapabilities: {
     pam: { email: { enabled: true, mailboxes: ['hello'], send: false } },

@@ -73,7 +73,7 @@ Object.assign(w.cth, {
   officeFind: async () => ({ hasOffice: false }),
   foldersSuggest: async (_name: string, folders: string[]) => ({ root: HOME, byFolder: Object.fromEntries(folders.map((f) => [f, `${HOME}/${f}`])) }),
   toolsStatus: async () => [{ id: 'engine:claude', label: 'Claude Code', found: true, path: '/usr/local/bin/claude', installCommand: '' }],
-  engineSetupStatus: async () => ({ applies: true, installed: true, signedIn: true, needed: false, email: 'dana@junipervale.com' }),
+  engineSetupStatus: async () => ({ applies: true, installed: true, signedIn: true, needed: false, email: 'dana@juniperplanners.com' }),
   hiveTasks: async () => ({ tasks: board }),
   hivePatchTask: async (id: string, patch: Record<string, unknown>) => {
     board = board.map((t) => (t.id === id ? { ...t, ...patch } : t));
