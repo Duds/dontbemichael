@@ -14,6 +14,13 @@ import {
   providerPreset,
   type AgentProvider
 } from '../shared/agentProvider';
+import {
+  normalizeInferenceProvider,
+  normalizeOpenRouterModel,
+  openRouterModelForRole,
+  type InferenceProviderId
+} from '../shared/inferenceProvider';
+export { normalizeInferenceProvider, type InferenceProviderId } from '../shared/inferenceProvider';
 import { MAX_AGENT_TOKEN_CAP } from '../shared/tokenCaps';
 import { expandTilde, normalizeHiveHome } from './fs';
 import { isHeldRename, RENAME_RETRY_MS, sleepSync, writeFileAtomic } from './atomicFile';
@@ -317,6 +324,21 @@ export interface HarnessConfig {
    *  secret store under `apikey:anthropic` and handed to each Claude agent as
    *  ANTHROPIC_API_KEY at start. */
   claudeAuth?: 'account' | 'apiKey';
+  /** Inference provider for the office (shared/inferenceProvider.ts): the
+   *  owner's Claude subscription (default, unchanged behaviour), or
+   *  OpenRouter with the owner's key in the secret store under
+   *  `apikey:openrouter`, materialised at spawn. Orthogonal to the CLI
+   *  engine (godProvider/defaultCommand): the CLI stays, what answers
+   *  behind it changes. */
+  inferenceProvider?: InferenceProviderId;
+  /** OpenRouter model slug for workers (`vendor/model`); unset uses the
+   *  curated role default. Only honoured when inferenceProvider is
+   *  'openrouter'. */
+  openRouterModel?: string;
+  /** OpenRouter model slug for Michael; unset uses the orchestrator role
+   *  default. An explicit godModel that is itself an OpenRouter slug
+   *  still wins (see modelForRole). */
+  openRouterGodModel?: string;
   /** This business's own Claude login (docs/designs/separate-businesses.md,
    *  BIZ-3, D4): 'own' keeps its sign in, connectors and conversations in its
    *  own Claude folder in the app's data folder; unset or 'shared' uses the
@@ -551,7 +573,7 @@ export function readStoredConfig(): HarnessConfig {
   try {
     const raw = readFileSync(p, 'utf8');
     const parsed = dropRemovedWebhookData(p, JSON.parse(raw));
-    return offRetiredEngines(normalizeStoredHomes(dropRetiredMissions({ ...DEFAULTS, ...parsed })));
+    return normalizeInference(offRetiredEngines(normalizeStoredHomes(dropRetiredMissions({ ...DEFAULTS, ...parsed }))));
   } catch {
     return { ...DEFAULTS };
   }
@@ -663,6 +685,17 @@ function officeIdForSave(stored: HarnessConfig, home: string | null | undefined)
  *  this cleans them on the way OUT, so no consumer can see a `~` path
  *  regardless of the file's vintage. Expanded duplicates collapse (a stale
  *  "~/X" next to its absolute twin becomes one entry). */
+/** Inference settings on the way out: an unknown provider id reads as the
+ *  subscription default, and a model that is not an OpenRouter slug is
+ *  dropped rather than handed to a spawn. Applied on every read, so a
+ *  hand-edited or older config.json cannot smuggle an invalid slug in. */
+function normalizeInference(cfg: HarnessConfig): HarnessConfig {
+  if (cfg.inferenceProvider !== undefined) cfg.inferenceProvider = normalizeInferenceProvider(cfg.inferenceProvider);
+  cfg.openRouterModel = normalizeOpenRouterModel(cfg.openRouterModel);
+  cfg.openRouterGodModel = normalizeOpenRouterModel(cfg.openRouterGodModel);
+  return cfg;
+}
+
 function normalizeStoredHomes(cfg: HarnessConfig): HarnessConfig {
   if (typeof cfg.harnessHome === 'string' && cfg.harnessHome.trim()) {
     cfg.harnessHome = expandTilde(cfg.harnessHome);
@@ -746,7 +779,7 @@ function persistConfig(patched: HarnessConfig): HarnessConfig {
   // Saving one setting stores only that setting, so fill the rest back in first:
   // subscribers must see the same complete config a read gives them, never a
   // half-filled one.
-  const view = configView(normalizeStoredHomes({ ...DEFAULTS, ...next }));
+  const view = configView(normalizeInference(normalizeStoredHomes({ ...DEFAULTS, ...next })));
   // The change is already saved, so one failed subscriber must not fail the save
   // for its caller, nor stop the subscribers after it.
   for (const listener of configWriteListeners) {
@@ -902,15 +935,27 @@ export interface RoleHint {
  *  explicit per-agent model selection always wins. */
 export function modelForRole(
   meta: RoleHint,
-  config?: Pick<HarnessConfig, 'godProvider' | 'godModel'>
+  config?: Pick<HarnessConfig, 'godProvider' | 'godModel' | 'inferenceProvider' | 'openRouterModel' | 'openRouterGodModel'>
 ): string | undefined {
+  const onOpenRouter = normalizeInferenceProvider(config?.inferenceProvider) === 'openrouter';
   if (meta.isGod) {
+    // On OpenRouter an explicit OpenRouter god slug (openRouterGodModel, or a
+    // godModel that is itself a slug) wins; a subscription godModel id must
+    // not leak into an OpenRouter spawn, where Claude Code would ask
+    // OpenRouter for a model that does not exist there.
+    if (onOpenRouter) {
+      return openRouterModelForRole('orchestrator', config?.openRouterGodModel ?? config?.godModel);
+    }
     // GOD engine is selectable: an explicit godModel wins, else the chosen
     // provider's recommended orchestrator model, else the legacy Opus default.
     const preset = providerPreset(config?.godProvider ?? 'claude');
     return config?.godModel ?? preset.recommendedOrchestratorModel ?? MODEL_GOD;
   }
   const hay = `${meta.role ?? ''} ${(meta.capabilities ?? []).join(' ')}`.toLowerCase();
+  if (onOpenRouter) {
+    const helper = /\b(triage|rout|verif|lint|format|summar|classif|label)/.test(hay);
+    return openRouterModelForRole(helper ? 'helper' : 'worker', helper ? undefined : config?.openRouterModel);
+  }
   if (/\b(triage|rout|verif|lint|format|summar|classif|label)/.test(hay)) return MODEL_HELPER;
   return MODEL_WORKER;
 }

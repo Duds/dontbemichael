@@ -27,6 +27,7 @@ import { CompanyProfileSettings, type CompanyProfileDraft } from './CompanyProfi
 import { cityLine, cleanCompanyProfile, mergeEditedProfile } from '@shared/companyProfile';
 import { SetupPanel } from './SetupPanel';
 import { ClaudeSignInSettings } from './ClaudeSignInSettings';
+import { InferenceProviderSettings } from './InferenceProviderSettings';
 import { Icon } from './Icon';
 import { IntegrationsRegistry } from './IntegrationsRegistry';
 
@@ -873,6 +874,14 @@ export function SettingsModal({ config, onClose, initialSection, place }: Settin
                   {activeSection === 'Agents' && (
                     <>
                       <ClaudeSignInSettings />
+
+                      <InferenceProviderSettings
+                        inferenceProvider={cfgX.inferenceProvider}
+                        openRouterModel={cfgX.openRouterModel}
+                        openRouterGodModel={cfgX.openRouterGodModel}
+                        godName={godName}
+                        stage={stage}
+                      />
 
                       <div style={group}>
                         <h3 style={groupName}>

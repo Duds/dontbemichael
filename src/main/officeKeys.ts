@@ -41,7 +41,8 @@ export const BUSINESS_KEYS = [
 export const INSTALL_KEYS = [
   'harnessHome', 'recentHives', 'offices', 'officesMigrated', 'audience', 'autoMode', 'maxTurns', 'circuitBreaker', 'notifications',
   'strongKeepalive', 'autoUpdate', 'terminalTheme', 'tvShowOffices',
-  'godProvider', 'godModel', 'defaultModel', 'defaultCommand', 'providerDefaultModels'
+  'godProvider', 'godModel', 'defaultModel', 'defaultCommand', 'providerDefaultModels',
+  'inferenceProvider', 'openRouterModel', 'openRouterGodModel'
 ] as const satisfies readonly (keyof HarnessConfig)[];
 
 export type BusinessKey = (typeof BUSINESS_KEYS)[number];

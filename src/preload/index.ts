@@ -1002,6 +1002,13 @@ const api = {
    *  Anthropic, then kept write only in the secret store. Never read back. */
   engineSetupUseApiKey: (key: string): Promise<{ ok: boolean; error?: 'invalid' | 'rejected' | 'refused' | 'workspace' | 'busy' | 'unreachable' | 'store'; reason?: string }> =>
     ipcRenderer.invoke('engineSetup:useApiKey', key),
+  /** Save (or, with an empty string, clear) the OpenRouter key. Write-only:
+   *  kept in the encrypted secret store, never read back. */
+  inferenceOpenRouterKey: (key: string): Promise<{ ok: boolean; hasKey: boolean; error?: 'invalid' | 'store' }> =>
+    ipcRenderer.invoke('inference:openRouterKey', key),
+  /** Whether an OpenRouter key is saved. The key itself never crosses IPC. */
+  inferenceOpenRouterKeyStatus: (): Promise<{ hasKey: boolean }> =>
+    ipcRenderer.invoke('inference:openRouterKeyStatus'),
   /** A setup terminal ended, or an agent could not start for want of Claude. */
   onEngineSetupChanged: (cb: (e: { id: string; exitCode: number | null }) => void): (() => void) => {
     const listener = (_e: IpcRendererEvent, info: { id: string; exitCode: number | null }): void => cb(info);

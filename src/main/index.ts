@@ -38,6 +38,7 @@ import { sweepIsolatedLeftovers } from './isolatedSweep';
 import { makeTrustLayer, TRUST_MODEL, TRUST_TIMEOUT_MS } from './trustLayer';
 import { dataClassSettings } from '../shared/dataClasses';
 import { agentAccessSummary } from '../shared/agentAccess';
+import { normalizeInferenceProvider, normalizeOpenRouterModel, openRouterEnv, openRouterModelForRole, isOpenRouterModelSlug, isPlausibleOpenRouterKey, OPENROUTER_SECRET_REF } from '../shared/inferenceProvider';
 import { decodeCaseLogo, drawCaseSvg } from './caseLogoImage';
 import { RESEARCH_DESK_DIR, RESEARCH_ID, RESEARCH_NAME, RESEARCH_WORK_STYLE } from '../shared/research';
 import { initAutoUpdater, abortPendingRestart } from './updater';
@@ -1776,11 +1777,30 @@ const providerKeyRef = (backend: string): string => `apikey:${backend}`;
 
 /** Claude's sign in for the team when the owner chose an API key in Get Michael
  *  ready (docs/designs/get-michael-ready.md): ANTHROPIC_API_KEY from the secret
- *  store, read main only at start. Empty for a Claude account. */
-function claudeAuthEnv(): Record<string, string> {
-  if (readConfig().claudeAuth !== 'apiKey') return {};
+ *  store, read main only at start. Empty for a Claude account.
+ *  When the office's inference provider is OpenRouter (Settings > Agents),
+ *  that wins for Claude agents: the OpenRouter key and role model become
+ *  the Anthropic-compatible endpoint env, whatever the Claude sign-in is. */
+function claudeAuthEnv(meta?: { isGod?: boolean }): Record<string, string> {
+  const cfg = readConfig();
+  if (normalizeInferenceProvider(cfg.inferenceProvider) === 'openrouter') {
+    const key = integrations.getSecret(OPENROUTER_SECRET_REF);
+    const model = meta?.isGod
+      ? openRouterModelForRole('orchestrator', cfg.openRouterGodModel ?? cfg.godModel)
+      : openRouterModelForRole('worker', cfg.openRouterModel);
+    return openRouterEnv(key, model);
+  }
+  if (cfg.claudeAuth !== 'apiKey') return {};
   const key = integrations.getSecret(providerKeyRef('anthropic'));
   return key ? { ANTHROPIC_API_KEY: key } : {};
+}
+
+/** True when OpenRouter is the selected inference provider but no key is
+ *  stored: a spawn then has nothing to sign in with, so it must refuse
+ *  plainly instead of asking OpenRouter for a subscription model id. */
+function openRouterKeyMissing(): boolean {
+  return normalizeInferenceProvider(readConfig().inferenceProvider) === 'openrouter'
+    && !integrations.hasSecret(OPENROUTER_SECRET_REF);
 }
 
 /**
@@ -3951,7 +3971,23 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
     // else the user's global defaultModel; else the role-based default tier. The
     // GOD is special-cased: it has its own engine config (godProvider/godModel), so
     // modelForRole resolves it and that wins over the worker-oriented defaultModel.
-    if (!args.includes('--model')) {
+    if (normalizeInferenceProvider(cfg.inferenceProvider) === 'openrouter') {
+      if (openRouterKeyMissing()) {
+        return { ok: false, error: 'OpenRouter is selected for inference, but no OpenRouter key is saved. Add one in Settings > Agents, or switch inference back to your Claude subscription.' };
+      }
+      // Inference wins over the subscription model picks: unless the agent
+      // already carries an explicit OpenRouter slug (its own picker choice),
+      // force the role's OpenRouter slug. A subscription id such as the
+      // defaultModel tier does not exist on OpenRouter.
+      const at = args.findIndex((a) => a === '--model' || a.startsWith('--model='));
+      const current = at < 0 ? undefined : args[at] === '--model' ? args[at + 1] : args[at].slice('--model='.length);
+      if (!isOpenRouterModelSlug(current)) {
+        const slug = modelForRole(opts.hive, cfg) ?? openRouterModelForRole('worker', cfg.openRouterModel);
+        if (at < 0) args.push('--model', slug);
+        else if (args[at] === '--model') args[at + 1] = slug;
+        else args[at] = `--model=${slug}`;
+      }
+    } else if (!args.includes('--model')) {
       const m = opts.hive.isGod
         ? modelForRole(opts.hive, cfg)
         : cfg.defaultModel ?? modelForRole(opts.hive, cfg);
@@ -4100,9 +4136,9 @@ async function spawnAgentCore(opts: AgentSpawnOptions, owner: Electron.WebConten
   if (claudeProvider) {
     // The owner's API key, when they chose one over a Claude account. It is
     // approved in ~/.claude.json in the same pass, so Claude never stops to ask.
-    const authEnv = claudeAuthEnv();
+    const authEnv = claudeAuthEnv(opts.hive);
     try { ensureClaudePermissionsAccepted(opts.cwd, { approveKey: authEnv.ANTHROPIC_API_KEY }); } catch { /* never block spawn */ }
-    if (authEnv.ANTHROPIC_API_KEY) opts.env = { ...(opts.env ?? {}), ...authEnv };
+    if (Object.keys(authEnv).length) opts.env = { ...(opts.env ?? {}), ...authEnv };
     // Research's shell reaches the internet, so the commands it runs get no
     // keys or tokens: Claude Code removes them from every command's
     // environment (ship review: a web page could ask it to print them).
@@ -6180,8 +6216,12 @@ ipcMain.handle('engineSetup:status', async (_e, provider?: unknown): Promise<Eng
     isClaude,
     teamNeedsClaude,
     claudePath: isClaude || teamNeedsClaude ? claudePathFast() : null,
-    claudeAuth: cfg.claudeAuth,
-    hasKey: () => integrations.hasSecret(providerKeyRef('anthropic')),
+    // On OpenRouter the setup step is satisfied by the OpenRouter key, the
+    // same shape as the Anthropic API-key path: has key, no account needed.
+    claudeAuth: normalizeInferenceProvider(cfg.inferenceProvider) === 'openrouter' ? 'apiKey' : cfg.claudeAuth,
+    hasKey: () => normalizeInferenceProvider(cfg.inferenceProvider) === 'openrouter'
+      ? integrations.hasSecret(OPENROUTER_SECRET_REF)
+      : integrations.hasSecret(providerKeyRef('anthropic')),
     authStatus: (path) => claudeAuth.read(path)
   });
   // Ready now: the terminals that could not start. Each leaves the list when it
@@ -6237,6 +6277,25 @@ ipcMain.handle('engineSetup:useApiKey', async (_e, raw: unknown): Promise<{ ok: 
   claudeAuthChanged();
   return { ok: true };
 });
+// Inference provider (Settings > Agents): save or clear the OpenRouter key.
+// Write-only, like every secret here: the renderer can learn that a key is
+// saved, never what it is. Selecting OpenRouter inference itself is a plain
+// config write (inferenceProvider / openRouterModel / openRouterGodModel).
+ipcMain.handle('inference:openRouterKey', (_e, raw: unknown): { ok: boolean; hasKey: boolean; error?: 'invalid' | 'store' } => {
+  const hasKey = () => integrations.hasSecret(OPENROUTER_SECRET_REF);
+  if (typeof raw !== 'string') return { ok: false, hasKey: hasKey(), error: 'invalid' };
+  const key = raw.trim();
+  if (key === '') {
+    return integrations.deleteSecret(OPENROUTER_SECRET_REF)
+      ? { ok: true, hasKey: false }
+      : { ok: false, hasKey: hasKey(), error: 'store' };
+  }
+  if (!isPlausibleOpenRouterKey(key)) return { ok: false, hasKey: hasKey(), error: 'invalid' };
+  if (!integrations.canStoreSecrets()) return { ok: false, hasKey: hasKey(), error: 'store' };
+  const saved = integrations.setSecret(OPENROUTER_SECRET_REF, key);
+  return saved.ok ? { ok: true, hasKey: true } : { ok: false, hasKey: hasKey(), error: 'store' };
+});
+ipcMain.handle('inference:openRouterKeyStatus', (): { hasKey: boolean } => ({ hasKey: integrations.hasSecret(OPENROUTER_SECRET_REF) }));
 
 /** The team's Claude sign in changed: a new key, a Claude account in place of
  *  a key, or a key in place of the account. Running Claude terminals got the

@@ -13,6 +13,7 @@
 
 import type { IntegrationGrants } from './integrations';
 import type { WhatsAppCapability } from './whatsapp';
+import type { TelegramCapability } from './telegram';
 import type { QuickBooksCapability } from './quickbooks';
 import type { GitHubCapability } from './github';
 
@@ -111,6 +112,8 @@ export interface AgentCapabilities {
   github?: GitHubCapability;
   /** "Can check WhatsApp" (shared/whatsapp.ts): one holder per office. */
   whatsapp?: WhatsAppCapability;
+  /** "Can check Telegram" (shared/telegram.ts): one holder per office. */
+  telegram?: TelegramCapability;
 }
 
 export type MailOp = 'list' | 'read' | 'organize' | 'draft' | 'propose' | 'send';

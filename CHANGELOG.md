@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 Don't Be Michael keeps its own version line, starting at 0.0.1.
 
+## [Unreleased]
+
+### Added
+- **Choose where inference runs: your Claude subscription or OpenRouter.** Settings > Agents gains an inference provider choice. OpenRouter takes your own key (kept write-only in the app's encrypted store, never shown again) and lets you pick a suitable model per role: a strong model for Michael, a balanced one for team members, a fast cheap one for narrow helpers, or any OpenRouter slug you type. The CLI stays Claude Code; only what answers behind it changes. With no key saved, an agent on OpenRouter does not start, and says why.
+- **Telegram channel foundation.** Shared access rules and a Bot API client for Telegram (this fork's channel instead of WhatsApp/Bird): one holder per office, read/suggest/organize tools, token kept in the secret store. Settings/broker wiring follows the WhatsApp pattern next.
+
 ## [0.5.5] (2026-12-08)
 
 ### Added

@@ -121,6 +121,13 @@ export interface HarnessConfig {
   godProvider?: AgentProvider;
   /** How Claude Code signs in: the owner's Claude account, or an Anthropic API key (mirrors src/main/config.ts). */
   claudeAuth?: 'account' | 'apiKey';
+  /** Inference provider (mirrors src/main/config.ts): 'subscription' (default)
+   *  or 'openrouter' with the owner's key in the secret store. */
+  inferenceProvider?: 'subscription' | 'openrouter';
+  /** OpenRouter model slug for workers; unset uses the role default. */
+  openRouterModel?: string;
+  /** OpenRouter model slug for Michael; unset uses the orchestrator default. */
+  openRouterGodModel?: string;
   /** The owner's monthly Claude plan price in USD; unset uses the detected plan's (mirrors src/main/config.ts). */
   planPriceMonthly?: number;
   godModel?: string;
