@@ -20,7 +20,8 @@ test('a hidden session paste keeps no control character but tab, newline and ret
   assert.equal(pasteSafe('a\x1b[201~b\x00c\x07d\x7fe\x9bf'), 'a[201~bcdef');
   assert.equal(pasteSafe('keep\ttab\nnewline\r\nreturn'), 'keep\ttab\nnewline\r\nreturn');
   assert.equal(pasteSafe('Café, 日本, عربي'), 'Café, 日本, عربي', 'ordinary letters stay');
-  assert.match(read('src/main/hiddenClaude.ts'), /ptyProc\.write\(`\\x1b\[200~\$\{pasteSafe\(prompt\)\}\\x1b\[201~`\)/);
+  assert.match(read('src/main/hiddenClaude.ts'), /ptyProc\.write\(hiddenPromptInput\(prompt, process\.platform\)\)/);
+  assert.match(read('src/shared/pasteSafe.ts'), /export function hiddenPromptInput[\s\S]{0,80}const safe = pasteSafe\(prompt\);/);
 });
 
 test('a fitting picture is taken: the file check reads its first line, the mail check stays strict', () => {

@@ -11,7 +11,7 @@ import { ensureKilled } from './procKill';
 import { Terminal } from '@xterm/headless';
 import { ANSWER_MARK, screenAnswer } from './screenAnswer';
 import { tokenizeCommand } from '../shared/commandLine';
-import { pasteSafe } from '../shared/pasteSafe';
+import { hiddenPromptInput, pasteSafe } from '../shared/pasteSafe';
 import { buildCmdCommandLine } from './pty';
 import { exitCause, plainLines } from '../shared/agentExit';
 
@@ -427,8 +427,9 @@ export function runHiddenClaude(prompt: string, opts: HiddenClaudeOptions): Prom
       const images = opts.images ?? [];
       images.forEach((path, i) => setTimeout(() => { if (!settled) ptyProc.write(`\x1b[200~${path}\x1b[201~`); }, i * IMAGE_PASTE_MS));
       const afterImages = images.length * IMAGE_PASTE_MS;
-      // Bracketed paste + enter — same mechanism as submitToPty in useHive.ts.
-      setTimeout(() => { if (!settled) ptyProc.write(`\x1b[200~${pasteSafe(prompt)}\x1b[201~`); }, afterImages);
+      // Bracketed paste + enter, as submitToPty in useHive.ts; one typed line
+      // on Windows, where a line break in the paste acted as Enter (#769).
+      setTimeout(() => { if (!settled) ptyProc.write(hiddenPromptInput(prompt, process.platform)); }, afterImages);
       setTimeout(() => { if (!settled) ptyProc.write('\r'); }, afterImages + 140);
       // Claude writes the prompt to the session's transcript as soon as it
       // takes it. An Enter that lands while Claude is still starting is
