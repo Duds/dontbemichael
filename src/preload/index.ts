@@ -1009,6 +1009,11 @@ const api = {
   /** Whether an OpenRouter key is saved. The key itself never crosses IPC. */
   inferenceOpenRouterKeyStatus: (): Promise<{ hasKey: boolean }> =>
     ipcRenderer.invoke('inference:openRouterKeyStatus'),
+  /** Connect OpenRouter via OAuth (PKCE): opens the system browser on
+   *  OpenRouter's approval page and resolves once the owner approves and
+   *  the exchanged key is stored main-only. The key never crosses IPC. */
+  inferenceOpenRouterOAuth: (): Promise<{ ok: boolean; hasKey: boolean; error?: string }> =>
+    ipcRenderer.invoke('inference:openRouterOAuth'),
   /** A setup terminal ended, or an agent could not start for want of Claude. */
   onEngineSetupChanged: (cb: (e: { id: string; exitCode: number | null }) => void): (() => void) => {
     const listener = (_e: IpcRendererEvent, info: { id: string; exitCode: number | null }): void => cb(info);

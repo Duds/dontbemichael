@@ -39,6 +39,7 @@ import { makeTrustLayer, TRUST_MODEL, TRUST_TIMEOUT_MS } from './trustLayer';
 import { dataClassSettings } from '../shared/dataClasses';
 import { agentAccessSummary } from '../shared/agentAccess';
 import { normalizeInferenceProvider, normalizeOpenRouterModel, openRouterEnv, openRouterModelForRole, isOpenRouterModelSlug, isPlausibleOpenRouterKey, OPENROUTER_SECRET_REF } from '../shared/inferenceProvider';
+import { connectOpenRouterOAuth, OpenRouterOAuthError } from './openRouterOAuth';
 import { decodeCaseLogo, drawCaseSvg } from './caseLogoImage';
 import { RESEARCH_DESK_DIR, RESEARCH_ID, RESEARCH_NAME, RESEARCH_WORK_STYLE } from '../shared/research';
 import { initAutoUpdater, abortPendingRestart } from './updater';
@@ -6296,6 +6297,35 @@ ipcMain.handle('inference:openRouterKey', (_e, raw: unknown): { ok: boolean; has
   return saved.ok ? { ok: true, hasKey: true } : { ok: false, hasKey: hasKey(), error: 'store' };
 });
 ipcMain.handle('inference:openRouterKeyStatus', (): { hasKey: boolean } => ({ hasKey: integrations.hasSecret(OPENROUTER_SECRET_REF) }));
+// "Connect OpenRouter": PKCE OAuth in the system browser, redirecting back
+// to a one-shot loopback callback in main (openRouterOAuth.ts). The key is
+// exchanged and stored main-only; this resolves when the owner approves
+// (or refuses/times out), so the button can show it is waiting. One flow
+// at a time: a second click while waiting joins the same wait in the UI.
+let openRouterOAuthRunning = false;
+ipcMain.handle('inference:openRouterOAuth', async (): Promise<{ ok: boolean; hasKey: boolean; error?: string }> => {
+  const hasKey = () => integrations.hasSecret(OPENROUTER_SECRET_REF);
+  if (openRouterOAuthRunning) return { ok: false, hasKey: hasKey(), error: 'already-running' };
+  if (!integrations.canStoreSecrets()) return { ok: false, hasKey: hasKey(), error: 'store' };
+  openRouterOAuthRunning = true;
+  try {
+    await connectOpenRouterOAuth({
+      fetchImpl: net.fetch as unknown as typeof fetch,
+      openBrowser: (url) => shell.openExternal(url),
+      storeKey: (key) => integrations.setSecret(OPENROUTER_SECRET_REF, key).ok
+    });
+    // Selecting OpenRouter is still the owner's explicit Settings choice;
+    // connecting only saves the key. Just refresh any setup card.
+    try { liveWebContents()?.send('engineSetup:changed', { id: 'openrouter-oauth', exitCode: null }); } catch { /* window gone */ }
+    return { ok: true, hasKey: hasKey() };
+  } catch (e) {
+    const kind = e instanceof OpenRouterOAuthError ? e.kind : 'network';
+    console.error('[inference] OpenRouter OAuth failed:', e instanceof Error ? e.message : String(e));
+    return { ok: false, hasKey: hasKey(), error: kind };
+  } finally {
+    openRouterOAuthRunning = false;
+  }
+});
 
 /** The team's Claude sign in changed: a new key, a Claude account in place of
  *  a key, or a key in place of the account. Running Claude terminals got the

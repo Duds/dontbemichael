@@ -44,10 +44,33 @@ errors). Still to wire, following the WhatsApp pattern: Settings
 connect/gotMe flow, the poller recording seen messages, the md-telegram
 broker tools and the Needs-you card.
 
+## Connecting the key: OAuth (PKCE)
+
+Settings > Agents > Connect OpenRouter runs OpenRouter's PKCE flow
+(`src/main/openRouterOAuth.ts`), verified against its API reference:
+
+1. Main creates a PKCE pair and calls `POST /api/v1/auth/keys/code` with a
+   loopback callback (`http://127.0.0.1:<ephemeral>/callback?state=…`, which
+   OpenRouter explicitly supports for local tools) and the S256 challenge.
+2. The system browser opens `https://openrouter.ai/auth?code=<id>`; the
+   owner approves there.
+3. OpenRouter redirects to the loopback callback with `code` and our
+   `state`. Main checks state, shows the browser a plain success page,
+   and closes the one-shot server.
+4. Main exchanges code+verifier at `POST /api/v1/auth/keys` and stores the
+   returned key write-only (same secret ref as a pasted key).
+
+Waits up to 5 minutes; one flow at a time. The paste-a-key field remains as
+the fallback. Selecting the OpenRouter provider stays a separate, explicit
+Settings choice: connecting only saves the key.
+
 ## Verification
 
 - `test/inference-provider.test.cjs`: slug validation, role defaults, spawn
   env pinning, no-key-means-no-env guard.
 - `test/telegram.test.cjs`: access rule, token shape, error classification,
   client calls with injected fetch.
+- `test/openrouter-oauth.test.cjs`: RFC 7636 PKCE vector, the full flow
+  against a stub OpenRouter with a real loopback redirect (exchange proves
+  possession of the verifier), wrong-state refusal, timeout, refused code.
 - `npm run typecheck` clean; provider/config/pty test slices pass.

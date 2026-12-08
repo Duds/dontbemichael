@@ -59,6 +59,25 @@ export function InferenceProviderSettings(props: {
     }
   };
 
+  const [connecting, setConnecting] = useState(false);
+  const connectOAuth = async (): Promise<void> => {
+    setConnecting(true);
+    setKeyNote('');
+    try {
+      // Resolves only when the owner approves in the browser (or refuses /
+      // times out): main runs the PKCE exchange and stores the key.
+      const res = await window.cth.inferenceOpenRouterOAuth();
+      setHasKey(res.hasKey);
+      setKeyNote(res.ok
+        ? t('settings.agentsModels.openRouterConnected')
+        : t('settings.agentsModels.openRouterConnectFailed'));
+    } catch {
+      setKeyNote(t('settings.agentsModels.openRouterConnectFailed'));
+    } finally {
+      setConnecting(false);
+    }
+  };
+
   const saveKey = async (key: string): Promise<void> => {
     setKeyBusy(true);
     setKeyNote('');
@@ -150,6 +169,12 @@ export function InferenceProviderSettings(props: {
               ? t('settings.agentsModels.openRouterKeySaved')
               : t('settings.agentsModels.openRouterKeyMissing')}
           </span>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <PixelButton variant="primary" size="sm" disabled={connecting} onClick={() => void connectOAuth()}>
+              {t('settings.agentsModels.openRouterConnect')}
+            </PixelButton>
+            {connecting && <span style={hint}>{t('settings.agentsModels.openRouterConnecting')}</span>}
+          </div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, ...fieldLabel }}>
             {t('settings.agentsModels.openRouterKey')}
             <input
