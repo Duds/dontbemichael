@@ -13,10 +13,17 @@ name: Update contributors
 # workflows, so CI never reports on it: a maintainer reviews the diff and
 # merges it as admin (`gh pr merge --admin --merge`); the ruleset lets admins
 # bypass the checks only through a pull request merge.
+#
+# It runs on each push to main, which is each merge (the ruleset allows no
+# direct push). It used pull_request_target until GitHub began refusing that
+# trigger on public repositories by default (every run since 2026-12-03 ended
+# in startup_failure); a push to main needs no policy and runs nothing from the
+# pull request. Merging this bot's own list changes only CONTRIBUTORS.md and
+# would find nothing new, so that push is skipped.
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
+    paths-ignore: [CONTRIBUTORS.md]
   schedule:
     - cron: '23 5 * * 1'
   workflow_dispatch:
@@ -31,8 +38,6 @@ concurrency:
 
 jobs:
   update:
-    # Only when something actually merged.
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
