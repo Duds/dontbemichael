@@ -18,9 +18,15 @@ export const INBOX_SWEEP_REASON =
   'Not run: move each message you read by its own file name, one mv per file (mv inbox/<its name>.json inbox/.done/). ' +
   'A wildcard also files messages that arrived while you worked, unread, and you are not told of them again.';
 
-/** True when the command moves inbox files picked by a wildcard. */
+/** The hive's own inbox: a member's folder under agents/, or its .done folder.
+ *  A folder that is only named inbox, in a code repo or a download, is the
+ *  member's work and its files move as the work needs (ship review,
+ *  2026-12-08: `mv src/inbox/*.ts lib/` was refused once every agent was). */
+const HIVE_INBOX = /agents\/[^\s/'";|&<>]+\/inbox\/|inbox\/\.done\b/;
+
+/** True when the command moves hive inbox files picked by a wildcard. */
 export function sweepsInbox(command: string): boolean {
-  if (typeof command !== 'string' || !/\bmv\b/.test(command) || !/inbox\//.test(command)) return false;
+  if (typeof command !== 'string' || !/\bmv\b/.test(command) || !HIVE_INBOX.test(command)) return false;
   // mv itself given a wildcard inbox path, in any simple command.
   for (const seg of command.split(/;|&&|\|\||\||\n/)) {
     const words = seg.trim().replace(/^(sudo|command|builtin)\s+/, '');

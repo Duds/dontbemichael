@@ -27,14 +27,20 @@ test('a move picked by a wildcard is a sweep; one by name, or reading, is not', 
     'for f in agents/god/inbox/*.json; do cat "$f"; mv "$f" agents/god/inbox/.done/; done',
     'ls agents/god/inbox/*.json | xargs mv -t agents/god/inbox/.done/',
     'find agents/god/inbox -name "*.json" -exec mv {} agents/god/inbox/.done/ \;',
-    'sudo mv inbox/2026* inbox/.done/'
+    'sudo mv inbox/2026* inbox/.done/',
+    'mv /Users/me/office/hive/agents/pam/inbox/*.json /Users/me/office/hive/agents/pam/inbox/.done/',
+    'mv agents/pam/inbox/* /tmp/'
   ];
   for (const c of sweeps) assert.equal(S.sweepsInbox(c), true, c);
   const fine = [
     'mv agents/god/inbox/2026-11-20T07-35-08-125Z-a0919c.json agents/god/inbox/.done/',
     'for f in agents/god/inbox/*.json; do python3 -c "print(1)" "$f"; done',
     'mv tasks.json tasks.json.bak',
-    'cat agents/god/inbox/*.json'
+    'cat agents/god/inbox/*.json',
+    // A folder only named inbox is the member's own work (ship review, 2026-12-08).
+    'mv src/inbox/*.ts src/mail/',
+    'mv ~/Downloads/inbox/*.pdf invoices/',
+    'for f in client/inbox/*.eml; do mv "$f" archive/; done'
   ];
   for (const c of fine) assert.equal(S.sweepsInbox(c), false, c);
   assert.match(S.INBOX_SWEEP_REASON, /one mv per file/);
@@ -69,4 +75,5 @@ test('through the real hook: refused for Michael and for a team member, and a mo
   assert.equal(denied(await bash('pam', 'mv agents/pam/inbox/*.json agents/pam/inbox/.done/')), true, 'a team member\'s sweep is refused too (2026-12-07)');
   assert.equal(denied(await bash('pam', 'mv agents/pam/inbox/2026-12-07T22-46-07-261Z-12ea6a.json agents/pam/inbox/.done/')), false, 'a member\'s move by name runs');
   assert.equal(denied(await bash('god', 'mv agents/god/inbox/2026-11-20T07-35-08-125Z-a0919c.json agents/god/inbox/.done/')), false, 'one by name runs');
+  assert.equal(denied(await bash('pam', 'mv src/inbox/*.ts src/mail/')), false, 'a member\'s own folder named inbox moves as the work needs');
 });
