@@ -4,12 +4,15 @@ productName: "Don't Be Michael"
 copyright: Copyright © 2026 Vivek Kumar
 
 # Where electron-updater looks for new versions (latest*.yml + assets on GitHub
-# releases). The release workflow still uploads assets itself (--publish never);
-# this block only stamps app-update.yml into the packaged app so the updater
-# knows which repo to poll.
+# releases). FORK: this points at Duds/dontbemichael on purpose
+# (docs/designs/upstream-sync.md), so an installed CUSTOM build is only ever
+# offered custom releases. Pointing it upstream would let an upstream
+# release overwrite the fork and silently drop the customisations.
+# The upstream release workflow uploads with --publish never; the fork's
+# release-duds.yml publishes for real.
 publish:
   provider: github
-  owner: agentvivekkumar
+  owner: Duds
   repo: dontbemichael
 
 # Bake the update toast's "What's new" list straight into latest*.yml.

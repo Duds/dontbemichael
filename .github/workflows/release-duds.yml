@@ -1,0 +1,52 @@
+# Fork releases (docs/designs/upstream-sync.md): build the custom stack and
+# publish it to THIS repo's releases, which is the update feed the installed
+# custom builds poll (electron-builder.yml publish -> Duds/dontbemichael).
+#
+# Cut a release: bump package.json version (sync-upstream.sh suggests one),
+# commit, then tag duds-v<version> and push the tag.
+#
+# Signing is optional today: without Developer ID secrets the build seals
+# ad hoc and updates are manual (replace the app from the DMG). With
+# APPLE_CERTIFICATE / APPLE_CERTIFICATE_PASSWORD / KEYCHAIN_PASSWORD /
+# APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID secrets set, the
+# afterSign hook notarizes and in-app updates become one-click.
+name: Release (fork)
+
+on:
+  push:
+    tags:
+      - "duds-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-mac:
+    name: Build (macOS, fork)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Provide distutils for node-gyp
+        run: python -m pip install --upgrade setuptools
+      - name: Install dependencies
+        run: npm ci
+      - name: Compile (electron-vite -> out/)
+        run: npm run build
+      - name: Package and publish to this repo's releases
+        run: npx electron-builder --mac --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
